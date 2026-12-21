@@ -1,0 +1,65 @@
+{
+ "updated": "2026-12-21T00:00:00.000Z",
+ "products": [
+  {
+   "id": "P001",
+   "nombre": "Cadena Cubana 60cm",
+   "categoria": "Cadenas",
+   "material": "Oro laminado 18k",
+   "medida": "60 cm",
+   "stock": 9,
+   "foto": "",
+   "desc": "",
+   "visible": true,
+   "precio": 50500
+  },
+  {
+   "id": "P002",
+   "nombre": "Cadena Gucci 50cm",
+   "categoria": "Cadenas",
+   "material": "Oro laminado 18k",
+   "medida": "50 cm",
+   "stock": 10,
+   "foto": "",
+   "desc": "",
+   "visible": true,
+   "precio": 45000
+  },
+  {
+   "id": "P003",
+   "nombre": "Cadena 3x1 60cm",
+   "categoria": "Cadenas",
+   "material": "Oro laminado 18k",
+   "medida": "60 cm",
+   "stock": 6,
+   "foto": "",
+   "desc": "",
+   "visible": true,
+   "precio": 40000
+  },
+  {
+   "id": "P004",
+   "nombre": "Pulsera tejida en plata",
+   "categoria": "Pulseras",
+   "material": "Plata",
+   "medida": "Ajustable",
+   "stock": 8,
+   "foto": "",
+   "desc": "",
+   "visible": true,
+   "precio": 32500
+  },
+  {
+   "id": "P005",
+   "nombre": "Anillo tejido en plata",
+   "categoria": "Anillos",
+   "material": "Plata",
+   "medida": "Ajustable",
+   "stock": 8,
+   "foto": "",
+   "desc": "",
+   "visible": true,
+   "precio": 27000
+  }
+ ]
+}

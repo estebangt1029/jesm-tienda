@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Admin | JESM Accesorios</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap bar">
+    <div class="brand"><span><span class="name gold-text">JESM · Admin</span><span class="sub">Panel de productos</span></span></div>
+    <a class="pill" href="./" target="_blank">Ver tienda</a>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="adm-tools">
+    <button class="btn gold" id="bNew">+ Nuevo producto</button>
+    <button class="btn gold" id="bPub">Publicar en la tienda</button>
+    <button class="btn" id="bDown">Descargar products.json</button>
+    <button class="btn" id="bImp">Importar</button>
+    <button class="btn" id="bGh">Conexión GitHub</button>
+    <button class="btn" id="bReload">Recargar</button>
+    <input type="file" id="fImp" accept="application/json,.json" hidden>
+  </div>
+  <div class="status" id="status">Cargando...</div>
+  <input class="field" id="aq" type="search" placeholder="Buscar producto..." style="margin-bottom:14px" aria-label="Buscar">
+  <div class="list" id="list"></div>
+</main>
+
+<!-- Formulario de producto -->
+<dialog id="dForm">
+  <form class="dlg" id="form" autocomplete="off">
+    <h2 id="fTitle">Nuevo producto <button type="button" class="x" data-x aria-label="Cerrar">×</button></h2>
+    <div class="form">
+      <label class="full">Nombre *<input class="field" name="nombre" required maxlength="120"></label>
+      <label>Categoría *<input class="field" name="categoria" list="dlCat" required maxlength="40" placeholder="Cadenas, Pulseras..."></label>
+      <label>Material<input class="field" name="material" list="dlMat" maxlength="40" placeholder="Oro laminado 18k, Plata..."></label>
+      <label>Medida<input class="field" name="medida" maxlength="40" placeholder="60 cm, Ajustable..."></label>
+      <label>Stock (unidades) *<input class="field" name="stock" type="number" min="0" step="1" required value="1"></label>
+      <label>Precio (COP) *<input class="field" name="precio" type="number" min="0" step="500" required></label>
+      <label class="full">Descripción<textarea class="field" name="desc" rows="2" maxlength="200"></textarea></label>
+      <div class="full imgrow">
+        <img class="imgprev" id="prev" alt="" hidden>
+        <div>
+          <label>Foto<input type="file" id="fFoto" accept="image/*"></label>
+          <button type="button" class="btn sm" id="bNoFoto" style="margin-top:8px">Quitar foto</button>
+          <div class="hint" style="margin-top:6px">La foto se reduce sola para que la página cargue rápido.</div>
+        </div>
+      </div>
+      <label class="full">…o pega un link de imagen<input class="field" name="fotoUrl" type="url" placeholder="https://..."></label>
+      <label class="chk full"><input type="checkbox" name="visible" checked> Visible en la tienda</label>
+    </div>
+    <div class="dlg-foot">
+      <button type="button" class="btn" data-x>Cancelar</button>
+      <button class="btn gold" type="submit">Guardar</button>
+    </div>
+  </form>
+  <datalist id="dlCat"></datalist><datalist id="dlMat"></datalist>
+</dialog>
+
+<!-- Conexión GitHub -->
+<dialog id="dGh">
+  <form class="dlg" id="ghForm" autocomplete="off">
+    <h2>Conexión con GitHub <button type="button" class="x" data-x aria-label="Cerrar">×</button></h2>
+    <p class="hint" style="margin-bottom:12px">Con esto el botón <b>Publicar</b> actualiza la tienda directamente. El token queda guardado solo en este navegador y sin él nadie puede cambiar tu catálogo.</p>
+    <div class="form">
+      <label>Usuario de GitHub<input class="field" name="owner" required placeholder="tu-usuario"></label>
+      <label>Repositorio<input class="field" name="repo" required placeholder="jesm-tienda"></label>
+      <label>Rama<input class="field" name="branch" value="main" required></label>
+      <label>Archivo<input class="field" name="file" value="products.json" required></label>
+      <label class="full">Token (fine-grained)<input class="field" name="token" type="password" required placeholder="github_pat_..."></label>
+    </div>
+    <div class="hint" style="margin-top:12px">Cómo sacar el token:
+      <ol>
+        <li>GitHub → tu foto → <b>Settings</b> → <b>Developer settings</b> → <b>Personal access tokens</b> → <b>Fine-grained tokens</b> → <b>Generate new token</b>.</li>
+        <li><b>Repository access</b>: Only select repositories → elige solo este repositorio.</li>
+        <li><b>Permissions</b> → Repository permissions → <b>Contents: Read and write</b>.</li>
+        <li>Copia el token y pégalo arriba.</li>
+      </ol>
+    </div>
+    <div class="status" id="ghMsg" style="margin:12px 0 0;display:none"></div>
+    <div class="dlg-foot">
+      <button type="button" class="btn danger" id="ghClear">Borrar conexión</button>
+      <button type="button" class="btn" id="ghTest">Probar</button>
+      <button class="btn gold" type="submit">Guardar</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="config.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>

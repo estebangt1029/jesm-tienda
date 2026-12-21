@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JESM Accesorios | Joyería y accesorios</title>
+<meta name="description" content="Cadenas, pulseras y anillos en oro laminado 18k y plata. Pedidos por WhatsApp.">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="./">
+      <svg viewBox="0 0 100 100" aria-hidden="true"><path fill="#FFD700" d="M48 6 C50 4 53 5 54 8 L66 33 C57 38 48 48 42 62 L30 86 C29 88 27 89 25 89 L8 94 C5 95 3 92 4 89 Z"/><path fill="#FFD700" d="M56 36 L96 90 C97 92 95 95 92 94 L76 88 C74 87 72 86 71 84 L58 60 C56 54 56 44 56 36 Z" transform="translate(-6 0)"/></svg>
+      <span><span class="name gold-text">JESM</span><span class="sub">Accesorios</span></span>
+    </a>
+    <button class="pill" id="openCart">Mi pedido <span class="n" id="cartN">0</span></button>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <span class="eyebrow">Oro laminado 18k · Plata</span>
+    <h1>Joyería que <span class="gold-text">brilla contigo</span></h1>
+    <p>Elige tus piezas favoritas, arma tu pedido y lo confirmamos por WhatsApp. Así de fácil.</p>
+    <a class="cta" href="#catalogo">Ver catálogo</a>
+  </section>
+
+  <ul class="perks">
+    <li><b>Calidad garantizada</b><span>Acabados que duran</span></li>
+    <li><b id="perkShip">Envíos</b><span>Te lo llevamos a casa</span></li>
+    <li><b>Pedido por WhatsApp</b><span>Atención directa y rápida</span></li>
+  </ul>
+
+  <div class="filters" id="catalogo">
+    <input id="q" type="search" placeholder="Buscar cadena, pulsera, anillo..." aria-label="Buscar">
+    <select id="mat" aria-label="Material"><option value="">Todos los materiales</option></select>
+    <select id="sort" aria-label="Ordenar">
+      <option value="">Ordenar</option>
+      <option value="asc">Precio: menor a mayor</option>
+      <option value="desc">Precio: mayor a menor</option>
+    </select>
+  </div>
+  <div class="chips" id="chips"></div>
+
+  <div class="count" id="count"></div>
+  <div class="grid" id="grid"><div class="sk"></div><div class="sk"></div><div class="sk"></div><div class="sk"></div></div>
+
+  <section class="steps" aria-label="Cómo pedir">
+    <h2>Cómo pedir</h2>
+    <ol>
+      <li><span>1</span><b>Elige</b><em>Agrega tus favoritos al pedido</em></li>
+      <li><span>2</span><b>Envía</b><em>Tu pedido llega listo a nuestro WhatsApp</em></li>
+      <li><span>3</span><b>Recibe</b><em>Confirmamos disponibilidad, pago y envío</em></li>
+    </ol>
+  </section>
+</main>
+
+<footer class="bottom">
+  <div class="wrap">
+    <p><b id="fName"></b> · Pedidos y asesoría por WhatsApp</p>
+    <p id="fSocial" style="margin-top:6px"></p>
+  </div>
+</footer>
+
+<a class="fab" id="fab" target="_blank" rel="noopener">WhatsApp</a>
+
+<dialog id="pd"><div class="dlg" id="pdBody"></div></dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<div class="overlay" id="overlay"></div>
+<aside class="drawer" id="drawer" aria-label="Mi pedido">
+  <h2>Mi pedido <button class="x" id="closeCart" aria-label="Cerrar">×</button></h2>
+  <div class="items" id="items"></div>
+  <div class="foot">
+    <input class="field" id="cName" placeholder="Tu nombre (opcional)" autocomplete="name">
+    <div class="total"><span>Total</span><span id="total">$0</span></div>
+    <button class="send" id="send">Enviar pedido por WhatsApp</button>
+  </div>
+</aside>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
