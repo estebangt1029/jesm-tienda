@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 
@@ -42,7 +42,9 @@
       <label class="full">Nombre *<input class="field" name="nombre" required maxlength="120"></label>
       <label>Categoría *<input class="field" name="categoria" list="dlCat" required maxlength="40" placeholder="Cadenas, Pulseras..."></label>
       <label>Material<input class="field" name="material" list="dlMat" maxlength="40" placeholder="Oro laminado 18k, Plata..."></label>
-      <label>Medida<input class="field" name="medida" maxlength="40" placeholder="60 cm, Ajustable..."></label>
+      <label>Largo o talla<input class="field" name="medida" maxlength="40" placeholder="60 cm, Ajustable..."></label>
+      <label>Grosor o tamaño (mm)<input class="field" name="mm" type="number" min="0" step="0.1" inputmode="decimal"></label>
+      <label>Peso (gramos)<input class="field" name="peso" type="number" min="0" step="0.01" inputmode="decimal"></label>
       <label>Stock (unidades) *<input class="field" name="stock" type="number" min="0" step="1" required value="1"></label>
       <label>Precio (COP) *<input class="field" name="precio" type="number" min="0" step="500" required></label>
       <label class="full">Descripción<textarea class="field" name="desc" rows="2" maxlength="200"></textarea></label>
@@ -95,6 +97,6 @@
 </dialog>
 
 <script src="config.js"></script>
-<script src="admin.js"></script>
+<script src="admin.js?v=2"></script>
 </body>
 </html>

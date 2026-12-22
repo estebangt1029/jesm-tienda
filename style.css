@@ -174,3 +174,26 @@ h1,h2.serif,.hero h1,.steps h2{font-family:"Playfair Display",Georgia,serif}
 .pd-img img{position:relative;z-index:1}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 [hidden]{display:none!important}
+
+/* ---------- Celulares ---------- */
+html,body{max-width:100%;overflow-x:hidden}
+@supports (overflow:clip){html,body{overflow-x:clip}}
+.drawer{visibility:hidden;height:100dvh;transition:transform .25s,visibility .25s}
+.drawer.on{visibility:visible}
+.info,.item>div,.row .t,.form label{min-width:0;overflow-wrap:anywhere}
+.field{min-width:0;max-width:100%}
+.more{display:block;margin:-20px auto 40px;padding:12px 28px}
+@media(max-width:640px){
+  input,select,textarea,.field,.filters input,.filters select{font-size:16px}
+  .filters input{flex-basis:100%}
+  .filters select{flex:1 1 140px;min-width:0}
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .info{padding:10px}
+  .info h3{font-size:13px}
+  .price{font-size:18px}
+  .btns{flex-direction:column;gap:6px}
+  .btns button,.btns .add{flex:none;min-height:40px}
+  .badge{font-size:10px;top:6px;left:6px}
+  .badge.out,.badge.low{right:6px;left:auto}
+  .ph .badge:not(.out):not(.low){display:none}
+}

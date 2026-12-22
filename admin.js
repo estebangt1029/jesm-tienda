@@ -12,7 +12,7 @@ let products = [], dirty = false, editing = null, photoData = "";
 /* ---------- Normalizar ---------- */
 const normalize = p => ({
   id: String(p.id || ""), nombre: String(p.nombre || "").trim(), categoria: String(p.categoria || "Otros").trim() || "Otros",
-  material: String(p.material || "").trim(), medida: String(p.medida || "").trim(),
+  material: String(p.material || "").trim(), medida: String(p.medida || "").trim(), mm: Math.max(0, Number(p.mm) || 0), peso: Math.max(0, Number(p.peso) || 0),
   precio: Math.max(0, Number(p.precio ?? p.detal) || 0),
   stock: Math.max(0, Math.floor(Number(p.stock) || 0)), foto: String(p.foto || ""),
   desc: String(p.desc || "").trim(), visible: p.visible !== false
@@ -56,11 +56,26 @@ function b64(str){
   for(let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
   return btoa(bin);
 }
+/* Sube cada foto como archivo aparte para que products.json quede liviano */
+async function uploadPhotos(g){
+  const pend = products.filter(p => p.foto.startsWith("data:image/"));
+  for(let i = 0; i < pend.length; i++){
+    const p = pend[i];
+    setStatus(`Subiendo foto ${i + 1} de ${pend.length}...`);
+    const path = `fotos/${p.id}-${Date.now()}.jpg`;
+    const r = await fetch(ghUrl({...g, file: path}), {method: "PUT", headers: {...ghHeaders(g), "Content-Type": "application/json"},
+      body: JSON.stringify({message: "Foto " + p.id, content: p.foto.split(",")[1], branch: g.branch})});
+    if(!r.ok) throw new Error(await ghErr(r));
+    p.foto = path; wr(DRAFT, {dirty: true, products});
+  }
+}
 async function publish(){
   const g = gh();
   if(!ghReady(g)){ setStatus("Primero configura la conexión con GitHub (botón «Conexión GitHub»). Mientras tanto puedes usar «Descargar products.json».", "err"); openGh(); return; }
   $("bPub").disabled = true; setStatus("Publicando...");
   try{
+    await uploadPhotos(g);
+    setStatus("Publicando...");
     const url = ghUrl(g), h = ghHeaders(g);
     let sha; const r = await fetch(url + "?ref=" + encodeURIComponent(g.branch), {headers: h, cache: "no-store"});
     if(r.ok) sha = (await r.json()).sha; else if(r.status !== 404) throw new Error(await ghErr(r));
@@ -110,7 +125,7 @@ function renderList(){
       ${p.foto ? `<img class="th" src="${esc(p.foto)}" alt="" onerror="this.style.visibility='hidden'">` : '<div class="th">Sin foto</div>'}
       <div>
         <h4>${esc(p.nombre)}</h4>
-        <div class="meta">${[p.id, p.categoria, p.material, p.medida].filter(Boolean).map(esc).join(" · ")}</div>
+        <div class="meta">${[p.id, p.categoria, p.material, p.medida, p.mm && p.mm + " mm", p.peso && p.peso + " g"].filter(Boolean).map(esc).join(" · ")}</div>
         <div class="meta"><b>${fmt(p.precio)}</b> · Stock ${p.stock}${p.visible ? "" : " · Oculto"}</div>
       </div>
       <div class="acts">
@@ -136,7 +151,7 @@ function openForm(id){
   const f = $("form"); f.reset();
   $("fTitle").firstChild.textContent = editing ? "Editar producto " : "Nuevo producto ";
   if(editing){
-    for(const k of ["nombre", "categoria", "material", "medida", "stock", "precio", "desc"]) f.elements[k].value = editing[k] || (k === "stock" ? 0 : "");
+    for(const k of ["nombre", "categoria", "material", "medida", "mm", "peso", "stock", "precio", "desc"]) f.elements[k].value = editing[k] || (k === "stock" ? 0 : "");
     f.elements.visible.checked = editing.visible;
     setPrev(editing.foto);
     if(/^https?:/i.test(editing.foto)) f.elements.fotoUrl.value = editing.foto;
@@ -169,7 +184,7 @@ $("form").addEventListener("submit", e => {
   const f = e.target.elements;
   const data = normalize({
     id: editing ? editing.id : nextId(), nombre: f.nombre.value, categoria: f.categoria.value, material: f.material.value,
-    medida: f.medida.value, precio: f.precio.value, stock: f.stock.value, desc: f.desc.value,
+    medida: f.medida.value, mm: f.mm.value, peso: f.peso.value, precio: f.precio.value, stock: f.stock.value, desc: f.desc.value,
     foto: photoData, visible: f.visible.checked
   });
   if(data.precio <= 0){ alert("El precio debe ser mayor a 0."); return; }

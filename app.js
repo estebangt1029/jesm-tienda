@@ -11,6 +11,9 @@ const store = {
 let products = [];
 let cat = "";
 let cart = store.get("jesm_cart", {});
+const num = n => n.toLocaleString("es-CO");
+const size = p => [p.medida, p.mm && num(p.mm) + " mm", p.peso && num(p.peso) + " g"].filter(Boolean).join(" · ");
+const PAGE = 24; let shown = PAGE;
 const find = id => products.find(p => p.id === id);
 
 const PLACEHOLDER = '<div class="noimg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="12" cy="14" r="7"/><path d="M12 7V3M9.5 3h5"/></svg></div>';
@@ -24,7 +27,7 @@ async function load(){
     const list = Array.isArray(data) ? data : (data.products || []);
     products = list.filter(p => p && p.nombre && p.visible !== false && Number(p.precio ?? p.detal) > 0).map(p => ({
       id: String(p.id), nombre: String(p.nombre), categoria: p.categoria || "Otros", material: p.material || "",
-      medida: p.medida || "", precio: Number(p.precio ?? p.detal) || 0,
+      medida: p.medida || "", mm: Number(p.mm) || 0, peso: Number(p.peso) || 0, precio: Number(p.precio ?? p.detal) || 0,
       stock: Number(p.stock) || 0, foto: p.foto || "", desc: p.desc || ""
     }));
     buildFilters(); render(); renderCart();
@@ -45,6 +48,7 @@ function buildFilters(){
 function photo(p){ return p.foto ? `<img src="${esc(p.foto)}" alt="${esc(p.nombre)}" loading="lazy" onerror="this.remove()">` : ""; }
 
 function render(){
+  $("more").hidden = true;
   const q = norm($("q").value), m = $("mat").value, s = $("sort").value;
   const list = products.filter(p =>
     (!cat || p.categoria === cat) && (!m || p.material === m) &&
@@ -53,7 +57,8 @@ function render(){
   $("count").textContent = list.length + (list.length === 1 ? " producto" : " productos");
   if(!products.length){ $("grid").innerHTML = '<div class="empty">Pronto tendremos productos nuevos.</div>'; return; }
   if(!list.length){ $("grid").innerHTML = '<div class="empty">No encontramos productos con esos filtros.</div>'; return; }
-  $("grid").innerHTML = list.map(p => {
+  $("more").hidden = list.length <= shown;
+  $("grid").innerHTML = list.slice(0, shown).map(p => {
     const out = p.stock <= 0, low = !out && p.stock <= CONFIG.STOCK_BAJO;
     return `<article class="card">
       <button class="ph" data-view="${esc(p.id)}" aria-label="Ver ${esc(p.nombre)}">
@@ -63,7 +68,7 @@ function render(){
       </button>
       <div class="info">
         <h3>${esc(p.nombre)}</h3>
-        <div class="meta">${[p.medida, p.categoria].filter(Boolean).map(esc).join(" · ")}</div>
+        <div class="meta">${[size(p), p.categoria].filter(Boolean).map(esc).join(" · ")}</div>
         ${p.desc ? `<div class="meta">${esc(p.desc)}</div>` : ""}
         <div class="price">${fmt(p.precio)}</div>
         <div class="btns">
@@ -80,7 +85,7 @@ function viewProduct(id){
   $("pdBody").innerHTML = `
     <h2>${esc(p.nombre)} <button class="x" data-close aria-label="Cerrar">×</button></h2>
     <div class="pd-img" style="position:relative">${photo(p).replace("<img", '<img style="position:relative;z-index:1"')}${PLACEHOLDER}</div>
-    <div class="meta">${[p.material, p.medida, p.categoria].filter(Boolean).map(esc).join(" · ")}</div>
+    <div class="meta">${[p.material, size(p), p.categoria].filter(Boolean).map(esc).join(" · ")}</div>
     ${p.desc ? `<p style="margin-top:8px;font-size:14px">${esc(p.desc)}</p>` : ""}
     <div class="price" style="margin:10px 0">${fmt(p.precio)}</div>
     <div class="btns">
@@ -130,14 +135,14 @@ function sendOrder(){
   const ids = Object.keys(cart).filter(find); if(!ids.length) return;
   let total = 0;
   const lines = ids.map(id => { const p = find(id), q = cart[id]; total += p.precio * q;
-    return `• ${q} x ${p.nombre}${p.medida ? " (" + p.medida + ")" : ""} - ${fmt(p.precio * q)}`; });
+    return `• ${q} x ${p.nombre}${size(p) ? " (" + size(p) + ")" : ""} - ${fmt(p.precio * q)}`; });
   const name = $("cName").value.trim(); store.set("jesm_name", name);
   const msg = `Hola ${CONFIG.NOMBRE_TIENDA}! ${name ? "Soy " + name + ". " : ""}Quiero hacer este pedido:\n\n${lines.join("\n")}\n\nTotal: ${fmt(total)}\n\n¿Está disponible?`;
   window.open(waLink(msg), "_blank", "noopener");
 }
 function ask(id){
   const p = find(id); if(!p) return;
-  window.open(waLink(`Hola ${CONFIG.NOMBRE_TIENDA}! Me interesa: ${p.nombre}${p.medida ? " (" + p.medida + ")" : ""} - ${fmt(p.precio)}. ¿Está disponible?`), "_blank", "noopener");
+  window.open(waLink(`Hola ${CONFIG.NOMBRE_TIENDA}! Me interesa: ${p.nombre}${size(p) ? " (" + size(p) + ")" : ""} - ${fmt(p.precio)}. ¿Está disponible?`), "_blank", "noopener");
 }
 
 /* ---------- Eventos ---------- */
@@ -151,11 +156,13 @@ document.addEventListener("click", e => {
   if(d.view) viewProduct(d.view);
   if(d.inc) setQty(d.inc, 1);
   if(d.dec) setQty(d.dec, -1);
-  if(t.classList.contains("chip")){ cat = d.c; document.querySelectorAll(".chip").forEach(c => c.classList.toggle("on", c === t)); render(); }
+  if(t.classList.contains("chip")){ cat = d.c; shown = PAGE; document.querySelectorAll(".chip").forEach(c => c.classList.toggle("on", c === t)); render(); }
   if("close" in d && $("pd").open) $("pd").close();
 });
 $("pd").addEventListener("click", e => { if(e.target === $("pd")) $("pd").close(); });
-$("q").addEventListener("input", render); $("mat").addEventListener("change", render); $("sort").addEventListener("change", render);
+const refilter = () => { shown = PAGE; render(); };
+$("q").addEventListener("input", refilter); $("mat").addEventListener("change", refilter); $("sort").addEventListener("change", refilter);
+$("more").onclick = () => { shown += PAGE; render(); };
 $("openCart").onclick = () => openCart(true); $("closeCart").onclick = () => openCart(false); $("overlay").onclick = () => openCart(false);
 $("send").onclick = sendOrder;
 
