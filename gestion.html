@@ -6,7 +6,8 @@
 <link rel="stylesheet" href="style.css?v=3">
 </head><body>
 <main class="wrap" style="max-width:720px;padding-top:20px;padding-bottom:60px">
-<h2>Pedidos y ventas</h2>
+<style>.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:14px}.tabs .btn{padding:10px 2px}.row2{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:12px}.row2 .p{grid-column:1/-1}a.btn{text-decoration:none;color:inherit}</style>
+<h2>Panel JESM</h2>
 <div class="status" id="st" role="status">Página privada.</div>
 
 <form id="setup" class="form" hidden>
@@ -25,25 +26,31 @@
 </form>
 
 <div id="app" hidden>
-  <form id="f" class="form" style="margin-bottom:20px">
+  <nav class="tabs"><button class="btn" data-v="n">+ Pedido</button><button class="btn" data-v="d">Domicilios</button><button class="btn" data-v="v">Ventas</button><button class="btn" data-v="c">Clientes</button></nav>
+  <form id="f" class="form">
     <label>Cliente *<input class="field" name="cliente" required></label>
-    <label>WhatsApp<input class="field" name="tel" inputmode="tel"></label>
-    <label class="full">Producto *<input class="field" name="producto" list="dl" required></label>
-    <label>Cantidad<input class="field" name="cant" type="number" min="1" value="1" required></label>
-    <label>Precio de venta por unidad *<input class="field" name="precio" type="number" min="0" required></label>
-    <label>Costo por unidad<input class="field" name="costo" type="number" min="0"></label>
-    <label>Nota<input class="field" name="nota" placeholder="Dirección, abono..."></label>
+    <label>WhatsApp *<input class="field" name="tel" inputmode="tel" required></label>
+    <label class="full">Dirección *<input class="field" name="dir" required></label>
+    <label>Barrio / ciudad<input class="field" name="barrio"></label>
+    <label>Pago<select class="field" name="pago"><option>Contraentrega</option><option>Ya pagado</option></select></label>
+    <div class="full" id="rows"></div>
+    <button type="button" class="btn full" id="addRow">+ Otro producto</button>
+    <label>Valor del domicilio<input class="field" name="envio" type="number" min="0" value="0"></label>
+    <label>Nota<input class="field" name="nota" placeholder="Hora, indicaciones..."></label>
+    <div class="status full" id="tot"></div>
     <button class="btn gold full" id="save">Guardar pedido</button>
-    <button type="button" class="btn full" id="cancel" hidden>Cancelar edición</button>
+    <button type="button" class="btn full" id="cancel">Limpiar</button>
   </form>
   <datalist id="dl"></datalist>
-  <div class="adm-tools">
-    <button class="btn gold" id="tP">Pendientes</button>
-    <button class="btn" id="tV">Ventas</button>
-    <input class="field" type="month" id="mes" style="width:auto" aria-label="Mes">
+  <div id="listBox">
+    <div class="adm-tools">
+      <input class="field" id="q" type="search" placeholder="Buscar nombre, teléfono, dirección..." aria-label="Buscar">
+      <input class="field" type="month" id="mes" aria-label="Mes">
+      <button class="btn" id="up">Actualizar</button>
+    </div>
+    <div class="status" id="sum"></div>
+    <div class="list" id="list"></div>
   </div>
-  <div class="status" id="sum"></div>
-  <div class="list" id="list"></div>
 </div>
 </main>
 <script>
@@ -55,7 +62,7 @@ const say = (t, c = "") => { $("st").textContent = t; $("st").className = "statu
 const b64 = u => { let s = ""; u.forEach(b => s += String.fromCharCode(b)); return btoa(s); };
 const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 const today = () => new Date().toLocaleDateString("en-CA");
-let cfg, orders = [], view = "p", editing = null, products = [];
+let cfg, orders = [], view = "d", editing = null, products = [];
 const stored = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch(e) { return null; } };
 
 /* El token se guarda cifrado con tu clave */
@@ -78,7 +85,9 @@ async function read(){
   const r = await api("/contents/ventas.json");
   if(r.status === 404) return {list:[]};
   const sha = (await r.json()).sha;
-  return {sha, list: await (await api("/git/blobs/" + sha, {raw:true})).json()};
+  const list = await (await api("/git/blobs/" + sha, {raw:true})).json();
+  return {sha, list: list.map(o => o.items ? o : {...o, items:[{producto:o.producto, cant:o.cant, precio:o.precio, costo:o.costo}],
+    estado: o.entregado ? "Entregado" : "Pendiente", envio:0, pago:"Contraentrega"})};
 }
 /* Siempre parte de la última versión, así celular y computador no se pisan */
 async function mutate(fn){
@@ -104,26 +113,62 @@ async function enter(){
     $("dl").innerHTML = products.map(p => `<option value="${esc(p.nombre + (p.medida ? " " + p.medida : "") + " [" + p.id + "]")}">`).join("");
   } catch(e) {}
 }
+const sub = o => o.items.reduce((a, i) => a + i.precio * i.cant, 0);
+const total = o => sub(o) + (o.envio || 0);
+const open_ = o => o.estado === "Pendiente" || o.estado === "En camino";
+const wa = t => { const d = String(t || "").replace(/\D/g, ""); return "https://wa.me/" + (d.length === 10 ? "57" + d : d); };
+const has = (o, q) => [o.cliente, o.tel, o.dir, o.barrio].join(" ").toLowerCase().includes(q);
+const btn = (a, id, t, c = "") => `<button class="btn sm ${c}" data-a="${a}" data-id="${esc(id)}">${t}</button>`;
+const card = (body, acts) => `<div class="item" style="grid-template-columns:1fr"><div>${body}</div><div class="acts" style="grid-column:1;justify-content:flex-start">${acts}</div></div>`;
+const link = (url, t) => `<a class="btn sm" target="_blank" rel="noopener" href="${esc(url)}">${t}</a>`;
+
 function render(){
-  const m = $("mes").value, done = view === "v";
-  const list = orders.filter(o => done ? o.entregado && o.entregado.startsWith(m) : !o.entregado);
-  const total = list.reduce((a, o) => a + o.precio * o.cant, 0);
-  const gain = list.reduce((a, o) => a + (o.costo == null ? 0 : (o.precio - o.costo) * o.cant), 0);
-  const sin = list.filter(o => o.costo == null).length;
-  $("sum").textContent = done ? `${list.length} ventas · Vendido ${fmt(total)} · Ganancia ${fmt(gain)}${sin ? ` (${sin} sin costo, no suman)` : ""}`
-    : `${list.length} por entregar · ${fmt(total)}`;
-  $("mes").hidden = !done;
-  $("tP").className = "btn" + (done ? "" : " gold"); $("tV").className = "btn" + (done ? " gold" : "");
-  $("list").innerHTML = list.map(o => `<div class="item" style="grid-template-columns:1fr">
-    <div><h4>${esc(o.cant)} × ${esc(o.producto)}</h4>
-    <div class="meta">${esc([o.cliente, o.tel, o.nota].filter(Boolean).join(" · "))}</div>
-    <div class="meta"><b>${fmt(o.precio * o.cant)}</b> · ${done ? "Entregado " + esc(o.entregado) : "Pedido " + esc(o.fecha)}</div></div>
-    <div class="acts" style="grid-column:1;justify-content:flex-start">
-    <button class="btn sm gold" data-a="ok" data-id="${esc(o.id)}">${done ? "Volver a pendiente" : "Entregado y vendido"}</button>
-    <button class="btn sm" data-a="edit" data-id="${esc(o.id)}">Editar</button>
-    <button class="btn sm danger" data-a="del" data-id="${esc(o.id)}">Borrar</button></div></div>`).join("");
+  document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("gold", b.dataset.v === view));
+  $("f").hidden = view !== "n"; $("listBox").hidden = view === "n"; $("mes").hidden = view !== "v";
+  const q = $("q").value.toLowerCase(), m = $("mes").value;
+  if(view === "c"){
+    const map = {};
+    orders.forEach(o => { const k = String(o.tel || o.cliente).replace(/\s/g, ""); const c = map[k] ||= {...o, n:0, gasto:0}; if(o.estado === "Entregado"){ c.n++; c.gasto += sub(o); } });
+    const cs = Object.values(map).filter(c => has(c, q));
+    $("sum").textContent = cs.length + " clientes";
+    $("list").innerHTML = cs.map(c => card(`<h4>${esc(c.cliente)}</h4><div class="meta">${esc([c.tel, c.dir, c.barrio].filter(Boolean).join(" · "))}</div><div class="meta">${c.n} compras · <b>${fmt(c.gasto)}</b></div>`,
+      btn("again", c.id, "Nuevo pedido", "gold") + link(wa(c.tel), "WhatsApp"))).join("");
+    return;
+  }
+  const list = orders.filter(o => has(o, q) && (view === "d" ? open_(o) : !open_(o) && (o.entregado || o.fecha || "").startsWith(m)));
+  if(view === "d") $("sum").textContent = `${list.length} por entregar · Por cobrar ${fmt(list.filter(o => o.pago !== "Ya pagado").reduce((a, o) => a + total(o), 0))}`;
+  else {
+    const ok = list.filter(o => o.estado === "Entregado"), items = ok.flatMap(o => o.items);
+    const sin = items.filter(i => i.costo == null).length;
+    $("sum").textContent = `${ok.length} ventas · Vendido ${fmt(ok.reduce((a, o) => a + sub(o), 0))} · Ganancia ${fmt(items.reduce((a, i) => a + (i.costo == null ? 0 : (i.precio - i.costo) * i.cant), 0))}${sin ? ` (${sin} sin costo, no suman)` : ""}`;
+  }
+  $("list").innerHTML = list.map(o => card(
+    `<h4>${esc(o.cliente)} · ${esc(o.estado)}</h4>
+     <div class="meta">${esc([o.dir, o.barrio, o.tel].filter(Boolean).join(" · "))}</div>
+     ${o.items.map(i => `<div class="meta">${esc(i.cant)} × ${esc(i.producto)}</div>`).join("")}
+     ${o.nota ? `<div class="meta">Nota: ${esc(o.nota)}</div>` : ""}
+     <div class="meta"><b>${o.pago === "Ya pagado" ? "Ya pagado, no cobrar" : "Cobrar " + fmt(total(o))}</b> · ${esc(o.entregado || o.fecha)}${o.por ? " · " + esc(o.por) : ""}</div>`,
+    open_(o) ? (o.estado === "Pendiente" ? btn("En camino", o.id, "Voy en camino", "gold") : btn("Pendiente", o.id, "No se entregó"))
+        + btn("Entregado", o.id, "Entregado", "gold") + btn("Cancelado", o.id, "Cancelar", "danger") + btn("edit", o.id, "Editar")
+        + link(wa(o.tel), "WhatsApp") + (o.dir ? link("https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(o.dir + " " + (o.barrio || "")), "Mapa") : "")
+      : btn("Pendiente", o.id, "Reabrir") + btn("del", o.id, "Borrar", "danger"))).join("") || '<div class="empty">Nada por aquí.</div>';
 }
-function reset(){ editing = null; $("f").reset(); $("cancel").hidden = true; $("save").textContent = "Guardar pedido"; }
+
+function addRow(i = {}){
+  const d = document.createElement("div"); d.className = "row2";
+  d.innerHTML = `<input class="field p" list="dl" placeholder="Producto *" required><input class="field c" type="number" min="1" value="1" aria-label="Cantidad" required><input class="field v" type="number" min="0" placeholder="Precio *" required><input class="field k" type="number" min="0" placeholder="Costo">`;
+  const [p, c, v, k] = d.children;
+  p.value = i.producto || ""; c.value = i.cant || 1; v.value = i.precio ?? ""; k.value = i.costo ?? "";
+  p.onchange = () => { const x = products.find(x => p.value.endsWith("[" + x.id + "]")); if(x){ v.value = x.precio; sumar(); } };
+  $("rows").append(d);
+}
+const readRows = () => [...$("rows").children].map(d => { const [p, c, v, k] = d.children; return {producto:p.value.trim(), cant:Number(c.value), precio:Number(v.value), costo:k.value === "" ? null : Number(k.value)}; });
+function sumar(){ $("tot").textContent = "Total a pagar: " + fmt(total({items:readRows(), envio:Number($("f").elements.envio.value)})); }
+function reset(){ editing = null; $("f").reset(); $("rows").innerHTML = ""; addRow(); sumar(); $("save").textContent = "Guardar pedido"; }
+function fill(o, keys){ for(const k of keys) $("f").elements[k].value = o[k] ?? ""; }
+reset();
+$("f").oninput = sumar;
+$("addRow").onclick = () => addRow();
 
 $("setup").onsubmit = async e => {
   e.preventDefault(); const f = e.target.elements;
@@ -146,35 +191,37 @@ $("lock").onsubmit = async e => {
   try { await enter(); } catch(err) { say(err.message, "err"); }
 };
 $("forget").onclick = () => { if(confirm("¿Borrar la conexión de este equipo? Tus ventas no se borran.")){ localStorage.removeItem(KEY); location.reload(); } };
-$("f").elements.producto.onchange = e => {
-  const p = products.find(p => e.target.value.endsWith("[" + p.id + "]"));
-  if(p) $("f").elements.precio.value = p.precio;
-};
 $("f").onsubmit = async e => {
   e.preventDefault(); const f = e.target.elements, id = editing || String(Date.now());
-  const o = {cliente:f.cliente.value.trim(), tel:f.tel.value.trim(), producto:f.producto.value.trim(), nota:f.nota.value.trim(),
-    cant:Number(f.cant.value), precio:Number(f.precio.value), costo: f.costo.value === "" ? null : Number(f.costo.value)};
+  const o = {items:readRows(), envio:Number(f.envio.value)};
+  for(const k of ["cliente","tel","dir","barrio","pago","nota"]) o[k] = f[k].value.trim();
   if(await mutate(list => {
     const old = list.find(x => x.id === id);
-    if(old) Object.assign(old, o); else list.unshift({id, fecha:today(), entregado:"", ...o});
-  })) reset();
+    if(old) Object.assign(old, o); else list.unshift({id, fecha:today(), entregado:"", estado:"Pendiente", ...o});
+  })){ reset(); view = "d"; render(); }
 };
-$("list").onclick = e => {
+$("list").onclick = async e => {
   const {a, id} = e.target.dataset; if(!a) return;
-  if(a === "edit"){
-    const o = orders.find(x => x.id === id); reset(); editing = id;
-    for(const k of ["cliente","tel","producto","nota","cant","precio","costo"]) $("f").elements[k].value = o[k] ?? "";
-    $("cancel").hidden = false; $("save").textContent = "Guardar cambios"; $("f").scrollIntoView(); return;
+  const o = orders.find(x => x.id === id);
+  if(a === "edit" || a === "again"){
+    reset(); fill(o, ["cliente","tel","dir","barrio"]);
+    if(a === "edit"){ editing = id; fill(o, ["pago","envio","nota"]); $("rows").innerHTML = ""; o.items.forEach(addRow); $("save").textContent = "Guardar cambios"; sumar(); }
+    view = "n"; render(); return;
   }
-  if(a === "del" && !confirm("¿Borrar este registro?")) return;
+  if((a === "del" || a === "Cancelado") && !confirm("¿Seguro?")) return;
+  if(a === "Entregado" && !confirm("¿Confirmas la entrega?")) return;
   mutate(list => {
     const i = list.findIndex(x => x.id === id); if(i < 0) return;
-    if(a === "del") list.splice(i, 1); else list[i].entregado = list[i].entregado ? "" : today();
+    if(a === "del") return list.splice(i, 1);
+    list[i].estado = a; list[i].entregado = a === "Entregado" || a === "Cancelado" ? today() : "";
   });
 };
+async function refresh(){ try { orders = (await read()).list; render(); say("Actualizado.", "ok"); } catch(e){ say(e.message, "err"); } }
+$("up").onclick = refresh;
+setInterval(() => { if(!$("app").hidden && !document.hidden && !$("app").inert) refresh(); }, 60000);
 $("cancel").onclick = reset;
-$("tP").onclick = () => { view = "p"; render(); };
-$("tV").onclick = () => { view = "v"; render(); };
+document.querySelector(".tabs").onclick = e => { if(e.target.dataset.v){ view = e.target.dataset.v; render(); } };
+$("q").oninput = render;
 $("mes").value = today().slice(0, 7); $("mes").onchange = render;
 $(stored() ? "lock" : "setup").hidden = false;
 })();
