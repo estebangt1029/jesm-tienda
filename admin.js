@@ -69,6 +69,8 @@ async function uploadPhotos(g){
     p.foto = path; wr(DRAFT, {dirty: true, products});
   }
 }
+const BASE = "jesm_admin_base";
+const saveBase = () => wr(BASE, Object.fromEntries(products.map(p => [p.id, p.stock])));
 async function publish(){
   const g = gh();
   if(!ghReady(g)){ setStatus("Primero configura la conexión con GitHub (botón «Conexión GitHub»). Mientras tanto puedes usar «Descargar products.json».", "err"); openGh(); return; }
@@ -78,12 +80,19 @@ async function publish(){
     setStatus("Publicando...");
     const url = ghUrl(g), h = ghHeaders(g);
     let sha; const r = await fetch(url + "?ref=" + encodeURIComponent(g.branch), {headers: h, cache: "no-store"});
-    if(r.ok) sha = (await r.json()).sha; else if(r.status !== 404) throw new Error(await ghErr(r));
+    if(r.ok){
+      sha = (await r.json()).sha;
+      const blob = await fetch(url.split("/contents/")[0] + "/git/blobs/" + sha, {headers: ghHeaders(g, true), cache: "no-store"});
+      if(!blob.ok) throw new Error(await ghErr(blob));
+      const remote = parseData(await blob.json()), base = rd(BASE, {});
+      for(const p of products){ const x = remote.find(x => x.id === p.id); if(x && base[p.id] != null) p.stock = Math.max(0, x.stock + p.stock - base[p.id]); }
+      wr(BASE, {...base, ...Object.fromEntries(remote.map(x => [x.id, x.stock]))});
+    } else if(r.status !== 404) throw new Error(await ghErr(r));
     const body = {message: "Actualizar catálogo desde el admin", content: b64(toJSON()), branch: g.branch};
     if(sha) body.sha = sha;
     const p = await fetch(url, {method: "PUT", headers: {...h, "Content-Type": "application/json"}, body: JSON.stringify(body)});
     if(!p.ok) throw new Error(await ghErr(p));
-    dirty = false; wr(DRAFT, {dirty: false, products});
+    dirty = false; wr(DRAFT, {dirty: false, products}); saveBase(); renderList();
     refreshStatus("Publicado. La tienda se actualiza en 1 o 2 minutos.");
   }catch(e){ setStatus("No se pudo publicar: " + e.message, "err"); }
   $("bPub").disabled = false;
@@ -106,7 +115,7 @@ async function init(force){
   const d = rd(DRAFT, null);
   if(!force && d && d.dirty && Array.isArray(d.products)){ products = d.products.map(normalize); dirty = true; renderList(); fillLists(); refreshStatus(); return; }
   setStatus("Cargando...");
-  try{ products = await loadRemote(); dirty = false; wr(DRAFT, {dirty: false, products}); refreshStatus("Catálogo cargado."); }
+  try{ products = await loadRemote(); saveBase(); dirty = false; wr(DRAFT, {dirty: false, products}); refreshStatus("Catálogo cargado."); }
   catch(e){
     if(d && Array.isArray(d.products)){ products = d.products.map(normalize); setStatus("No se pudo cargar la tienda (" + e.message + "). Mostrando la última copia local.", "err"); }
     else { products = []; setStatus("No se pudo cargar products.json: " + e.message + ". Si abriste el archivo desde tu computador, súbelo a GitHub Pages primero.", "err"); }

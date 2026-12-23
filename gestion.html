@@ -11,9 +11,11 @@
 <div class="status" id="st" role="status">Página privada.</div>
 
 <form id="setup" class="form" hidden>
-  <p class="hint full">Primera vez en este equipo. Usa un repositorio <b>privado</b> solo para ventas y un token que solo tenga acceso a él.</p>
+  <p class="hint full">Panel del dueño. El token necesita acceso a los tres repositorios.</p>
   <label>Usuario de GitHub<input class="field" name="owner" required></label>
-  <label>Repositorio privado<input class="field" name="repo" value="jesm-ventas" required></label>
+  <label>Repo de la tienda<input class="field" name="tienda" value="jesm-tienda" required></label>
+  <label>Repo privado de ventas<input class="field" name="ventas" value="jesm-ventas" required></label>
+  <label>Repo privado de domicilios<input class="field" name="dom" value="jesm-domicilios" required></label>
   <label class="full">Token<input class="field" name="token" type="password" required></label>
   <label class="full">Crea una clave (mínimo 8 caracteres)<input class="field" name="pass" type="password" minlength="8" required></label>
   <button class="btn gold full">Conectar</button>
@@ -32,6 +34,8 @@
     <label>WhatsApp *<input class="field" name="tel" inputmode="tel" required></label>
     <label class="full">Dirección *<input class="field" name="dir" required></label>
     <label>Barrio / ciudad<input class="field" name="barrio"></label>
+    <label class="full">Ubicación exacta (pega el enlace o las coordenadas)<input class="field" name="ubic" placeholder="4.60971, -74.08175"></label>
+    <button type="button" class="btn full" id="ver">Comprobar en el mapa</button>
     <label>Pago<select class="field" name="pago"><option>Contraentrega</option><option>Ya pagado</option></select></label>
     <div class="full" id="rows"></div>
     <button type="button" class="btn full" id="addRow">+ Otro producto</button>
@@ -46,72 +50,70 @@
     <div class="adm-tools">
       <input class="field" id="q" type="search" placeholder="Buscar nombre, teléfono, dirección..." aria-label="Buscar">
       <input class="field" type="month" id="mes" aria-label="Mes">
-      <button class="btn" id="up">Actualizar</button>
+      <button class="btn" id="up">Actualizar</button><button class="btn" id="csv">Descargar Excel (CSV)</button>
     </div>
     <div class="status" id="sum"></div>
     <div class="list" id="list"></div>
   </div>
 </div>
 </main>
+<script src="panel.js"></script>
 <script>
 (() => {
-const $ = id => document.getElementById(id), KEY = "jesm_ventas";
-const fmt = n => "$" + Math.round(n).toLocaleString("es-CO");
-const esc = s => String(s ?? "").replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
-const say = (t, c = "") => { $("st").textContent = t; $("st").className = "status " + c; };
-const b64 = u => { let s = ""; u.forEach(b => s += String.fromCharCode(b)); return btoa(s); };
-const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-const today = () => new Date().toLocaleDateString("en-CA");
-let cfg, orders = [], view = "d", editing = null, products = [];
-const stored = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch(e) { return null; } };
-
-/* El token se guarda cifrado con tu clave */
-async function key(pass, salt){
-  const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveKey"]);
-  return crypto.subtle.deriveKey({name:"PBKDF2", salt, iterations:310000, hash:"SHA-256"}, k, {name:"AES-GCM", length:256}, false, ["encrypt","decrypt"]);
+let orders = [], view = "d", editing = null, products = [];
+const qty = o => { const r = {}; if(o.estado !== "Cancelado") o.items.forEach(i => { const m = i.producto.match(/\[(P\d+)\]$/); if(m) r[m[1]] = (r[m[1]] || 0) + i.cant; }); return r; };
+const forDriver = list => list.filter(open_).map(o => ({id:o.id, cliente:o.cliente, tel:o.tel, dir:o.dir, barrio:o.barrio, ubic:o.ubic, nota:o.nota,
+  estado:o.estado, items:o.items.map(i => ({producto:i.producto, cant:i.cant})), cobrar: o.pago === "Ya pagado" ? 0 : total(o)}));
+function showProducts(){
+  $("dl").innerHTML = products.map(p => `<option value="${esc(p.nombre + (p.medida ? " " + p.medida : "") + " [" + p.id + "]")}" label="Quedan ${Number(p.stock) || 0}">`).join("");
 }
-async function api(path, opt = {}){
-  const r = await fetch(`https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}${path}`,
-    {cache:"no-store", ...opt, headers:{Authorization:"Bearer " + cfg.token, Accept: opt.raw ? "application/vnd.github.raw+json" : "application/vnd.github+json"}});
-  if(!r.ok && r.status !== 404) throw new Error("GitHub respondió " + r.status);
-  return r;
+async function moveStock(delta){
+  const t = await read(cfg.tienda, "products.json");
+  if(!t.data) throw new Error("No encuentro products.json en la tienda.");
+  for(const p of t.data.products){
+    const d = delta[p.id]; if(!d) continue;
+    if(d > p.stock) throw new Error(`De «${p.nombre}» solo quedan ${p.stock}.`);
+    p.stock -= d;
+  }
+  t.data.updated = new Date().toISOString();
+  await write(cfg.tienda, "products.json", t.data, t.sha);
+  products = t.data.products; showProducts();
 }
-async function checkRepo(){
-  const r = await api("");
-  if(!r.ok) throw new Error("No encuentro el repositorio; revisa usuario, nombre y token.");
-  if(!(await r.json()).private) throw new Error("Ese repositorio es PÚBLICO. Usa uno privado.");
+/* Une lo que marcó el domiciliario, aplica tu cambio, ajusta stock y guarda */
+async function sync(op){
+  const dom = await read(cfg.dom, "domicilios.json"), ven = await read(cfg.ventas, "ventas.json");
+  const before = JSON.stringify(ven.data || []);
+  const list = (ven.data || []).map(o => o.items ? o : {...o, items:[{producto:o.producto, cant:o.cant, precio:o.precio, costo:o.costo}],
+    estado: o.entregado ? "Entregado" : "Pendiente", envio:0, pago:"Contraentrega"});
+  for(const d of (dom.data || []).filter(d => d.chofer)){
+    const o = list.find(o => o.id === d.id);
+    if(o && open_(o)) Object.assign(o, {estado:d.estado, entregado:d.entregado || "", por:d.por});
+  }
+  if(op) op(list);
+  const delta = {};
+  for(const o of list.filter(o => o.auto)){
+    const want = qty(o), had = o.desc || {};
+    for(const id of new Set([...Object.keys(want), ...Object.keys(had)])){ const d = (want[id] || 0) - (had[id] || 0); if(d) delta[id] = (delta[id] || 0) + d; }
+    o.desc = want;
+  }
+  const moved = Object.values(delta).some(Boolean);
+  if(moved) await moveStock(delta);
+  if(JSON.stringify(list) !== before){
+    try { await write(cfg.ventas, "ventas.json", list, ven.sha); }
+    catch(e){ if(moved) await moveStock(Object.fromEntries(Object.entries(delta).map(([k, v]) => [k, -v]))); throw e; }
+  }
+  orders = list;
+  const out = forDriver(list);
+  if(JSON.stringify(out) !== JSON.stringify(dom.data || [])) await write(cfg.dom, "domicilios.json", out, dom.sha);
 }
-async function read(){
-  const r = await api("/contents/ventas.json");
-  if(r.status === 404) return {list:[]};
-  const sha = (await r.json()).sha;
-  const list = await (await api("/git/blobs/" + sha, {raw:true})).json();
-  return {sha, list: list.map(o => o.items ? o : {...o, items:[{producto:o.producto, cant:o.cant, precio:o.precio, costo:o.costo}],
-    estado: o.entregado ? "Entregado" : "Pendiente", envio:0, pago:"Contraentrega"})};
-}
-/* Siempre parte de la última versión, así celular y computador no se pisan */
-async function mutate(fn){
-  say("Guardando..."); $("app").inert = true;
-  try {
-    await checkRepo();
-    const {sha, list} = await read(); fn(list);
-    const r = await api("/contents/ventas.json", {method:"PUT", body: JSON.stringify({message:"Actualizar ventas", sha,
-      content: b64(new TextEncoder().encode(JSON.stringify(list, null, 1)))})});
-    if(!r.ok) throw new Error("No se pudo escribir en el repositorio.");
-    orders = list; say("Guardado.", "ok"); render(); return true;
-  } catch(e) { say("No se guardó: " + e.message, "err"); return false; }
-  finally { $("app").inert = false; }
-}
-async function enter(){
-  say("Cargando...");
-  await checkRepo(); orders = (await read()).list;
-  $("setup").hidden = $("lock").hidden = true; $("app").hidden = false;
-  say("Listo.", "ok"); render();
-  try {
-    const d = await (await fetch("products.json?v=" + Date.now())).json();
-    products = d.products || d;
-    $("dl").innerHTML = products.map(p => `<option value="${esc(p.nombre + (p.medida ? " " + p.medida : "") + " [" + p.id + "]")}">`).join("");
-  } catch(e) {}
+let queue = Promise.resolve();
+function mutate(op){
+  return queue = queue.then(async () => {
+    if(op){ say("Guardando..."); $("app").inert = true; }
+    try { await sync(op); say(op ? "Guardado." : "Actualizado.", "ok"); render(); return true; }
+    catch(e) { say("Atención: " + e.message, "err"); return false; }
+    finally { $("app").inert = false; }
+  });
 }
 const sub = o => o.items.reduce((a, i) => a + i.precio * i.cant, 0);
 const total = o => sub(o) + (o.envio || 0);
@@ -136,6 +138,7 @@ function render(){
     return;
   }
   const list = orders.filter(o => has(o, q) && (view === "d" ? open_(o) : !open_(o) && (o.entregado || o.fecha || "").startsWith(m)));
+  $("csv").hidden = view !== "v";
   if(view === "d") $("sum").textContent = `${list.length} por entregar · Por cobrar ${fmt(list.filter(o => o.pago !== "Ya pagado").reduce((a, o) => a + total(o), 0))}`;
   else {
     const ok = list.filter(o => o.estado === "Entregado"), items = ok.flatMap(o => o.items);
@@ -150,7 +153,7 @@ function render(){
      <div class="meta"><b>${o.pago === "Ya pagado" ? "Ya pagado, no cobrar" : "Cobrar " + fmt(total(o))}</b> · ${esc(o.entregado || o.fecha)}${o.por ? " · " + esc(o.por) : ""}</div>`,
     open_(o) ? (o.estado === "Pendiente" ? btn("En camino", o.id, "Voy en camino", "gold") : btn("Pendiente", o.id, "No se entregó"))
         + btn("Entregado", o.id, "Entregado", "gold") + btn("Cancelado", o.id, "Cancelar", "danger") + btn("edit", o.id, "Editar")
-        + link(wa(o.tel), "WhatsApp") + (o.dir ? link("https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(o.dir + " " + (o.barrio || "")), "Mapa") : "")
+        + link(wa(o.tel), "WhatsApp") + (o.dir ? link(mapUrl(o), "Mapa") : "") + link(wa(o.tel, `Hola ${o.cliente}, tu pedido quedó registrado: ${o.items.map(i => i.cant + " x " + i.producto.replace(/ \[P\d+\]$/, "")).join(", ")}. Total ${fmt(total(o))} (${o.pago}). Dirección: ${o.dir}.`), "Enviar confirmación")
       : btn("Pendiente", o.id, "Reabrir") + btn("del", o.id, "Borrar", "danger"))).join("") || '<div class="empty">Nada por aquí.</div>';
 }
 
@@ -170,41 +173,20 @@ reset();
 $("f").oninput = sumar;
 $("addRow").onclick = () => addRow();
 
-$("setup").onsubmit = async e => {
-  e.preventDefault(); const f = e.target.elements;
-  cfg = {owner: f.owner.value.trim(), repo: f.repo.value.trim(), token: f.token.value.trim()};
-  try {
-    await checkRepo();
-    const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
-    const data = await crypto.subtle.encrypt({name:"AES-GCM", iv}, await key(f.pass.value, salt), new TextEncoder().encode(JSON.stringify(cfg)));
-    localStorage.setItem(KEY, JSON.stringify({salt:b64(salt), iv:b64(iv), data:b64(new Uint8Array(data))}));
-    e.target.reset(); await enter();
-  } catch(err) { say(err.message, "err"); }
-};
-$("lock").onsubmit = async e => {
-  e.preventDefault(); const s = stored();
-  try {
-    const raw = await crypto.subtle.decrypt({name:"AES-GCM", iv:unb64(s.iv)}, await key(e.target.elements.pass.value, unb64(s.salt)), unb64(s.data));
-    cfg = JSON.parse(new TextDecoder().decode(raw));
-  } catch(err) { return say("Clave incorrecta.", "err"); }
-  e.target.reset();
-  try { await enter(); } catch(err) { say(err.message, "err"); }
-};
-$("forget").onclick = () => { if(confirm("¿Borrar la conexión de este equipo? Tus ventas no se borran.")){ localStorage.removeItem(KEY); location.reload(); } };
 $("f").onsubmit = async e => {
   e.preventDefault(); const f = e.target.elements, id = editing || String(Date.now());
   const o = {items:readRows(), envio:Number(f.envio.value)};
-  for(const k of ["cliente","tel","dir","barrio","pago","nota"]) o[k] = f[k].value.trim();
+  for(const k of ["cliente","tel","dir","barrio","ubic","pago","nota"]) o[k] = f[k].value.trim();
   if(await mutate(list => {
     const old = list.find(x => x.id === id);
-    if(old) Object.assign(old, o); else list.unshift({id, fecha:today(), entregado:"", estado:"Pendiente", ...o});
+    if(old) Object.assign(old, o); else list.unshift({id, fecha:today(), entregado:"", estado:"Pendiente", auto:true, ...o});
   })){ reset(); view = "d"; render(); }
 };
 $("list").onclick = async e => {
   const {a, id} = e.target.dataset; if(!a) return;
   const o = orders.find(x => x.id === id);
   if(a === "edit" || a === "again"){
-    reset(); fill(o, ["cliente","tel","dir","barrio"]);
+    reset(); fill(o, ["cliente","tel","dir","barrio","ubic"]);
     if(a === "edit"){ editing = id; fill(o, ["pago","envio","nota"]); $("rows").innerHTML = ""; o.items.forEach(addRow); $("save").textContent = "Guardar cambios"; sumar(); }
     view = "n"; render(); return;
   }
@@ -216,14 +198,23 @@ $("list").onclick = async e => {
     list[i].estado = a; list[i].entregado = a === "Entregado" || a === "Cancelado" ? today() : "";
   });
 };
-async function refresh(){ try { orders = (await read()).list; render(); say("Actualizado.", "ok"); } catch(e){ say(e.message, "err"); } }
-$("up").onclick = refresh;
-setInterval(() => { if(!$("app").hidden && !document.hidden && !$("app").inert) refresh(); }, 60000);
+$("up").onclick = () => mutate();
+setInterval(() => { if(!$("app").hidden && !document.hidden) mutate(); }, 60000);
+$("ver").onclick = () => { const f = $("f").elements; window.open(mapUrl({dir:f.dir.value, barrio:f.barrio.value, ubic:f.ubic.value}), "_blank", "noopener"); };
+$("csv").onclick = () => {
+  const cell = v => '"' + String(v ?? "").replace(/^[=+\-@]/, "'$&").replace(/"/g, '""') + '"';
+  const rows = [["Fecha","Estado","Cliente","WhatsApp","Dirección","Producto","Cantidad","Precio","Costo"]];
+  orders.forEach(o => o.items.forEach(i => rows.push([o.entregado || o.fecha, o.estado, o.cliente, o.tel, o.dir, i.producto, i.cant, i.precio, i.costo])));
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + rows.map(r => r.map(cell).join(";")).join("\n")], {type:"text/csv"}));
+  a.download = "ventas-jesm.csv"; a.click();
+};
 $("cancel").onclick = reset;
 document.querySelector(".tabs").onclick = e => { if(e.target.dataset.v){ view = e.target.dataset.v; render(); } };
 $("q").oninput = render;
 $("mes").value = today().slice(0, 7); $("mes").onchange = render;
-$(stored() ? "lock" : "setup").hidden = false;
+lockScreen("jesm_panel", async () => { for(const r of [cfg.ventas, cfg.dom]) await requirePrivate(r); }, async () => {
+  const t = await read(cfg.tienda, "products.json"); products = t.data?.products || []; showProducts(); await mutate();
+});
 })();
 </script>
 </body></html>

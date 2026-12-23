@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Domicilios | JESM</title>
+<link rel="stylesheet" href="style.css?v=3">
+</head><body>
+<main class="wrap" style="max-width:720px;padding-top:20px;padding-bottom:60px">
+<h2>Domicilios</h2>
+<div class="status" id="st" role="status">Página privada.</div>
+<form id="setup" class="form" hidden>
+  <label>Tu nombre<input class="field" name="nombre" required></label>
+  <label>Usuario de GitHub del dueño<input class="field" name="owner" required></label>
+  <label class="full">Repo de domicilios<input class="field" name="dom" value="jesm-domicilios" required></label>
+  <label class="full">Token<input class="field" name="token" type="password" required></label>
+  <label class="full">Crea una clave (mínimo 8)<input class="field" name="pass" type="password" minlength="8" required></label>
+  <button class="btn gold full">Conectar</button>
+</form>
+<form id="lock" class="form" hidden>
+  <label class="full">Clave<input class="field" name="pass" type="password" required></label>
+  <button class="btn gold full">Entrar</button>
+  <button type="button" class="btn full" id="forget">Borrar conexión</button>
+</form>
+<div id="app" hidden><button class="btn" id="up" style="margin-bottom:12px">Actualizar</button><div class="list" id="list"></div></div>
+</main>
+<script src="panel.js"></script>
+<script>
+(() => {
+let list = [];
+const link = (u, t) => `<a class="btn" style="text-decoration:none;color:inherit" target="_blank" rel="noopener" href="${esc(u)}">${t}</a>`;
+const btn = (a, id, t, c = "") => `<button class="btn ${c}" data-a="${a}" data-id="${esc(id)}">${t}</button>`;
+function render(){
+  $("list").innerHTML = list.filter(o => o.estado === "Pendiente" || o.estado === "En camino").map(o => `<div class="item" style="grid-template-columns:1fr">
+    <div><h4>${esc(o.cliente)} · ${esc(o.estado)}</h4><div class="meta">${esc([o.dir, o.barrio, o.tel].filter(Boolean).join(" · "))}</div>
+    ${o.items.map(i => `<div class="meta">${esc(i.cant)} × ${esc(i.producto)}</div>`).join("")}
+    ${o.nota ? `<div class="meta">Nota: ${esc(o.nota)}</div>` : ""}<div class="meta"><b>${o.cobrar ? "Cobrar " + fmt(o.cobrar) : "Ya pagado, no cobrar"}</b></div></div>
+    <div class="acts" style="grid-column:1;justify-content:flex-start">${link(mapUrl(o), "Ir en el mapa")}${link(wa(o.tel), "WhatsApp")}
+    ${o.estado === "Pendiente" ? btn("En camino", o.id, "Voy en camino", "gold") : btn("Pendiente", o.id, "No se entregó")}
+    ${btn("Entregado", o.id, "Entregado", "gold")}${btn("Cancelado", o.id, "Cancelado", "danger")}</div></div>`).join("") || '<div class="empty">No hay domicilios pendientes.</div>';
+}
+async function load(){ try { list = (await read(cfg.dom, "domicilios.json")).data || []; render(); say("Actualizado.", "ok"); } catch(e) { say(e.message, "err"); } }
+$("list").onclick = async e => {
+  const {a, id} = e.target.dataset; if(!a) return;
+  if((a === "Entregado" || a === "Cancelado") && !confirm("¿Marcar como " + a + "?")) return;
+  $("app").inert = true; say("Guardando...");
+  try {
+    const d = await read(cfg.dom, "domicilios.json"), o = (d.data || []).find(o => o.id === id);
+    if(o){ Object.assign(o, {estado:a, chofer:true, por:cfg.nombre, entregado: a === "Entregado" || a === "Cancelado" ? today() : ""}); await write(cfg.dom, "domicilios.json", d.data, d.sha); }
+    await load();
+  } catch(err) { say("No se guardó: " + err.message, "err"); }
+  $("app").inert = false;
+};
+$("up").onclick = load;
+setInterval(() => { if(!$("app").hidden && !document.hidden) load(); }, 60000);
+lockScreen("jesm_dom", () => requirePrivate(cfg.dom), load);
+})();
+</script>
+</body></html>
