@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Pedidos y ventas | JESM</title>
+<link rel="stylesheet" href="style.css?v=3">
+</head><body>
+<main class="wrap" style="max-width:720px;padding-top:20px;padding-bottom:60px">
+<h2>Pedidos y ventas</h2>
+<div class="status" id="st" role="status">Página privada.</div>
+
+<form id="setup" class="form" hidden>
+  <p class="hint full">Primera vez en este equipo. Usa un repositorio <b>privado</b> solo para ventas y un token que solo tenga acceso a él.</p>
+  <label>Usuario de GitHub<input class="field" name="owner" required></label>
+  <label>Repositorio privado<input class="field" name="repo" value="jesm-ventas" required></label>
+  <label class="full">Token<input class="field" name="token" type="password" required></label>
+  <label class="full">Crea una clave (mínimo 8 caracteres)<input class="field" name="pass" type="password" minlength="8" required></label>
+  <button class="btn gold full">Conectar</button>
+</form>
+
+<form id="lock" class="form" hidden>
+  <label class="full">Clave<input class="field" name="pass" type="password" required></label>
+  <button class="btn gold full">Entrar</button>
+  <button type="button" class="btn full" id="forget">Olvidé la clave / borrar conexión</button>
+</form>
+
+<div id="app" hidden>
+  <form id="f" class="form" style="margin-bottom:20px">
+    <label>Cliente *<input class="field" name="cliente" required></label>
+    <label>WhatsApp<input class="field" name="tel" inputmode="tel"></label>
+    <label class="full">Producto *<input class="field" name="producto" list="dl" required></label>
+    <label>Cantidad<input class="field" name="cant" type="number" min="1" value="1" required></label>
+    <label>Precio de venta por unidad *<input class="field" name="precio" type="number" min="0" required></label>
+    <label>Costo por unidad<input class="field" name="costo" type="number" min="0"></label>
+    <label>Nota<input class="field" name="nota" placeholder="Dirección, abono..."></label>
+    <button class="btn gold full" id="save">Guardar pedido</button>
+    <button type="button" class="btn full" id="cancel" hidden>Cancelar edición</button>
+  </form>
+  <datalist id="dl"></datalist>
+  <div class="adm-tools">
+    <button class="btn gold" id="tP">Pendientes</button>
+    <button class="btn" id="tV">Ventas</button>
+    <input class="field" type="month" id="mes" style="width:auto" aria-label="Mes">
+  </div>
+  <div class="status" id="sum"></div>
+  <div class="list" id="list"></div>
+</div>
+</main>
+<script>
+(() => {
+const $ = id => document.getElementById(id), KEY = "jesm_ventas";
+const fmt = n => "$" + Math.round(n).toLocaleString("es-CO");
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
+const say = (t, c = "") => { $("st").textContent = t; $("st").className = "status " + c; };
+const b64 = u => { let s = ""; u.forEach(b => s += String.fromCharCode(b)); return btoa(s); };
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const today = () => new Date().toLocaleDateString("en-CA");
+let cfg, orders = [], view = "p", editing = null, products = [];
+const stored = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch(e) { return null; } };
+
+/* El token se guarda cifrado con tu clave */
+async function key(pass, salt){
+  const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(pass), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({name:"PBKDF2", salt, iterations:310000, hash:"SHA-256"}, k, {name:"AES-GCM", length:256}, false, ["encrypt","decrypt"]);
+}
+async function api(path, opt = {}){
+  const r = await fetch(`https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}${path}`,
+    {cache:"no-store", ...opt, headers:{Authorization:"Bearer " + cfg.token, Accept: opt.raw ? "application/vnd.github.raw+json" : "application/vnd.github+json"}});
+  if(!r.ok && r.status !== 404) throw new Error("GitHub respondió " + r.status);
+  return r;
+}
+async function checkRepo(){
+  const r = await api("");
+  if(!r.ok) throw new Error("No encuentro el repositorio; revisa usuario, nombre y token.");
+  if(!(await r.json()).private) throw new Error("Ese repositorio es PÚBLICO. Usa uno privado.");
+}
+async function read(){
+  const r = await api("/contents/ventas.json");
+  if(r.status === 404) return {list:[]};
+  const sha = (await r.json()).sha;
+  return {sha, list: await (await api("/git/blobs/" + sha, {raw:true})).json()};
+}
+/* Siempre parte de la última versión, así celular y computador no se pisan */
+async function mutate(fn){
+  say("Guardando..."); $("app").inert = true;
+  try {
+    await checkRepo();
+    const {sha, list} = await read(); fn(list);
+    const r = await api("/contents/ventas.json", {method:"PUT", body: JSON.stringify({message:"Actualizar ventas", sha,
+      content: b64(new TextEncoder().encode(JSON.stringify(list, null, 1)))})});
+    if(!r.ok) throw new Error("No se pudo escribir en el repositorio.");
+    orders = list; say("Guardado.", "ok"); render(); return true;
+  } catch(e) { say("No se guardó: " + e.message, "err"); return false; }
+  finally { $("app").inert = false; }
+}
+async function enter(){
+  say("Cargando...");
+  await checkRepo(); orders = (await read()).list;
+  $("setup").hidden = $("lock").hidden = true; $("app").hidden = false;
+  say("Listo.", "ok"); render();
+  try {
+    const d = await (await fetch("products.json?v=" + Date.now())).json();
+    products = d.products || d;
+    $("dl").innerHTML = products.map(p => `<option value="${esc(p.nombre + (p.medida ? " " + p.medida : "") + " [" + p.id + "]")}">`).join("");
+  } catch(e) {}
+}
+function render(){
+  const m = $("mes").value, done = view === "v";
+  const list = orders.filter(o => done ? o.entregado && o.entregado.startsWith(m) : !o.entregado);
+  const total = list.reduce((a, o) => a + o.precio * o.cant, 0);
+  const gain = list.reduce((a, o) => a + (o.costo == null ? 0 : (o.precio - o.costo) * o.cant), 0);
+  const sin = list.filter(o => o.costo == null).length;
+  $("sum").textContent = done ? `${list.length} ventas · Vendido ${fmt(total)} · Ganancia ${fmt(gain)}${sin ? ` (${sin} sin costo, no suman)` : ""}`
+    : `${list.length} por entregar · ${fmt(total)}`;
+  $("mes").hidden = !done;
+  $("tP").className = "btn" + (done ? "" : " gold"); $("tV").className = "btn" + (done ? " gold" : "");
+  $("list").innerHTML = list.map(o => `<div class="item" style="grid-template-columns:1fr">
+    <div><h4>${esc(o.cant)} × ${esc(o.producto)}</h4>
+    <div class="meta">${esc([o.cliente, o.tel, o.nota].filter(Boolean).join(" · "))}</div>
+    <div class="meta"><b>${fmt(o.precio * o.cant)}</b> · ${done ? "Entregado " + esc(o.entregado) : "Pedido " + esc(o.fecha)}</div></div>
+    <div class="acts" style="grid-column:1;justify-content:flex-start">
+    <button class="btn sm gold" data-a="ok" data-id="${esc(o.id)}">${done ? "Volver a pendiente" : "Entregado y vendido"}</button>
+    <button class="btn sm" data-a="edit" data-id="${esc(o.id)}">Editar</button>
+    <button class="btn sm danger" data-a="del" data-id="${esc(o.id)}">Borrar</button></div></div>`).join("");
+}
+function reset(){ editing = null; $("f").reset(); $("cancel").hidden = true; $("save").textContent = "Guardar pedido"; }
+
+$("setup").onsubmit = async e => {
+  e.preventDefault(); const f = e.target.elements;
+  cfg = {owner: f.owner.value.trim(), repo: f.repo.value.trim(), token: f.token.value.trim()};
+  try {
+    await checkRepo();
+    const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+    const data = await crypto.subtle.encrypt({name:"AES-GCM", iv}, await key(f.pass.value, salt), new TextEncoder().encode(JSON.stringify(cfg)));
+    localStorage.setItem(KEY, JSON.stringify({salt:b64(salt), iv:b64(iv), data:b64(new Uint8Array(data))}));
+    e.target.reset(); await enter();
+  } catch(err) { say(err.message, "err"); }
+};
+$("lock").onsubmit = async e => {
+  e.preventDefault(); const s = stored();
+  try {
+    const raw = await crypto.subtle.decrypt({name:"AES-GCM", iv:unb64(s.iv)}, await key(e.target.elements.pass.value, unb64(s.salt)), unb64(s.data));
+    cfg = JSON.parse(new TextDecoder().decode(raw));
+  } catch(err) { return say("Clave incorrecta.", "err"); }
+  e.target.reset();
+  try { await enter(); } catch(err) { say(err.message, "err"); }
+};
+$("forget").onclick = () => { if(confirm("¿Borrar la conexión de este equipo? Tus ventas no se borran.")){ localStorage.removeItem(KEY); location.reload(); } };
+$("f").elements.producto.onchange = e => {
+  const p = products.find(p => e.target.value.endsWith("[" + p.id + "]"));
+  if(p) $("f").elements.precio.value = p.precio;
+};
+$("f").onsubmit = async e => {
+  e.preventDefault(); const f = e.target.elements, id = editing || String(Date.now());
+  const o = {cliente:f.cliente.value.trim(), tel:f.tel.value.trim(), producto:f.producto.value.trim(), nota:f.nota.value.trim(),
+    cant:Number(f.cant.value), precio:Number(f.precio.value), costo: f.costo.value === "" ? null : Number(f.costo.value)};
+  if(await mutate(list => {
+    const old = list.find(x => x.id === id);
+    if(old) Object.assign(old, o); else list.unshift({id, fecha:today(), entregado:"", ...o});
+  })) reset();
+};
+$("list").onclick = e => {
+  const {a, id} = e.target.dataset; if(!a) return;
+  if(a === "edit"){
+    const o = orders.find(x => x.id === id); reset(); editing = id;
+    for(const k of ["cliente","tel","producto","nota","cant","precio","costo"]) $("f").elements[k].value = o[k] ?? "";
+    $("cancel").hidden = false; $("save").textContent = "Guardar cambios"; $("f").scrollIntoView(); return;
+  }
+  if(a === "del" && !confirm("¿Borrar este registro?")) return;
+  mutate(list => {
+    const i = list.findIndex(x => x.id === id); if(i < 0) return;
+    if(a === "del") list.splice(i, 1); else list[i].entregado = list[i].entregado ? "" : today();
+  });
+};
+$("cancel").onclick = reset;
+$("tP").onclick = () => { view = "p"; render(); };
+$("tV").onclick = () => { view = "v"; render(); };
+$("mes").value = today().slice(0, 7); $("mes").onchange = render;
+$(stored() ? "lock" : "setup").hidden = false;
+})();
+</script>
+</body></html>

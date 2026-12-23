@@ -139,7 +139,7 @@ function renderList(){
 function fillLists(){
   const opt = a => [...new Set(a.filter(Boolean))].sort().map(v => `<option value="${esc(v)}">`).join("");
   const baseCat = ["Cadenas", "Pulseras", "Anillos", "Aretes", "Dijes", "Relojes", "Gorras", "Perfumes", "Bolsos"];
-  const baseMat = ["Oro laminado 18k", "Plata", "Acero", "Oro puro"];
+  const baseMat = ["Oro laminado 18k"];
   $("dlCat").innerHTML = opt([...baseCat, ...products.map(p => p.categoria)]);
   $("dlMat").innerHTML = opt([...baseMat, ...products.map(p => p.material)]);
 }
