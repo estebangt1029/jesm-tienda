@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-23T02:56:21.267Z",
+ "updated": "2026-12-23T02:58:50.171Z",
  "products": [
   {
    "id": "P024",
@@ -9,7 +9,7 @@
    "medida": "",
    "mm": 6,
    "peso": 0,
-   "precio": 67000,
+   "precio": 85000,
    "stock": 1,
    "foto": "fotos/P024-1797994573620.jpg",
    "desc": "",
@@ -21,9 +21,9 @@
    "categoria": "Anillos",
    "material": "Oro laminado 18k",
    "medida": "6",
-   "mm": 0,
+   "mm": 4,
    "peso": 0,
-   "precio": 69000,
+   "precio": 70000,
    "stock": 1,
    "foto": "fotos/P023-1797994575714.jpg",
    "desc": "",
