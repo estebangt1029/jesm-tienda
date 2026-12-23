@@ -1,6 +1,34 @@
 {
- "updated": "2026-12-23T02:28:23.840Z",
+ "updated": "2026-12-23T02:36:18.097Z",
  "products": [
+  {
+   "id": "P020",
+   "nombre": "Pulsera Esclava",
+   "categoria": "Pulseras",
+   "material": "Oro laminado 18k",
+   "medida": "15 cm",
+   "mm": 0,
+   "peso": 0,
+   "precio": 105000,
+   "stock": 1,
+   "foto": "fotos/P020-1797993350544.jpg",
+   "desc": "Sin marcar",
+   "visible": true
+  },
+  {
+   "id": "P019",
+   "nombre": "Pulsera San Benito",
+   "categoria": "Pulseras",
+   "material": "Oro laminado 18k",
+   "medida": "Ajustable",
+   "mm": 6,
+   "peso": 0,
+   "precio": 135000,
+   "stock": 1,
+   "foto": "fotos/P019-1797993352608.jpg",
+   "desc": "",
+   "visible": true
+  },
   {
    "id": "P018",
    "nombre": "Cadena 3x1",
@@ -10,8 +38,8 @@
    "mm": 0,
    "peso": 0,
    "precio": 115000,
-   "stock": 0,
-   "foto": "fotos/P018-1797992881772.jpg",
+   "stock": 1,
+   "foto": "fotos/P018-1797993354464.jpg",
    "desc": "",
    "visible": true
   },
@@ -25,7 +53,7 @@
    "peso": 0,
    "precio": 105000,
    "stock": 1,
-   "foto": "fotos/P017-1797992883547.jpg",
+   "foto": "fotos/P017-1797993356005.jpg",
    "desc": "",
    "visible": true
   },
@@ -39,7 +67,7 @@
    "peso": 0,
    "precio": 125000,
    "stock": 0,
-   "foto": "fotos/P016-1797992885050.jpg",
+   "foto": "fotos/P016-1797993357639.jpg",
    "desc": "",
    "visible": true
   },
@@ -52,8 +80,8 @@
    "mm": 0,
    "peso": 0,
    "precio": 125000,
-   "stock": 0,
-   "foto": "fotos/P015-1797992886614.jpg",
+   "stock": 1,
+   "foto": "fotos/P015-1797993359402.jpg",
    "desc": "",
    "visible": true
   },
@@ -66,8 +94,8 @@
    "mm": 0,
    "peso": 0,
    "precio": 95000,
-   "stock": 0,
-   "foto": "fotos/P014-1797992888058.jpg",
+   "stock": 1,
+   "foto": "fotos/P014-1797993361028.jpg",
    "desc": "",
    "visible": true
   },
@@ -81,7 +109,7 @@
    "peso": 0,
    "precio": 60000,
    "stock": 0,
-   "foto": "fotos/P013-1797992889495.jpg",
+   "foto": "fotos/P013-1797993362663.jpg",
    "desc": "",
    "visible": true
   },
@@ -95,7 +123,7 @@
    "peso": 0,
    "precio": 60000,
    "stock": 1,
-   "foto": "fotos/P012-1797992891050.jpg",
+   "foto": "fotos/P012-1797993364208.jpg",
    "desc": "",
    "visible": true
   },
@@ -109,7 +137,7 @@
    "peso": 0,
    "precio": 60000,
    "stock": 1,
-   "foto": "fotos/P011-1797992892456.jpg",
+   "foto": "fotos/P011-1797993365835.jpg",
    "desc": "",
    "visible": true
   },
@@ -122,8 +150,8 @@
    "mm": 0,
    "peso": 0,
    "precio": 185000,
-   "stock": 0,
-   "foto": "fotos/P010-1797992893789.jpg",
+   "stock": 1,
+   "foto": "fotos/P010-1797993367356.jpg",
    "desc": "",
    "visible": true
   },
@@ -136,8 +164,8 @@
    "mm": 0,
    "peso": 0,
    "precio": 205000,
-   "stock": 0,
-   "foto": "fotos/P009-1797992895041.jpg",
+   "stock": 1,
+   "foto": "fotos/P009-1797993368931.jpg",
    "desc": "",
    "visible": true
   },
@@ -150,8 +178,8 @@
    "mm": 0,
    "peso": 0,
    "precio": 225000,
-   "stock": 1,
-   "foto": "fotos/P008-1797992896549.jpg",
+   "stock": 0,
+   "foto": "fotos/P008-1797993370661.jpg",
    "desc": "",
    "visible": true
   },
@@ -165,7 +193,7 @@
    "peso": 0,
    "precio": 265000,
    "stock": 1,
-   "foto": "fotos/P007-1797992897875.jpg",
+   "foto": "fotos/P007-1797993373769.jpg",
    "desc": "",
    "visible": true
   },
@@ -179,7 +207,7 @@
    "peso": 0,
    "precio": 205000,
    "stock": 0,
-   "foto": "fotos/P006-1797992899314.jpg",
+   "foto": "fotos/P006-1797993375477.jpg",
    "desc": "",
    "visible": true
   }
