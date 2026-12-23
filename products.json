@@ -1,6 +1,62 @@
 {
- "updated": "2026-12-23T02:36:18.097Z",
+ "updated": "2026-12-23T02:56:21.267Z",
  "products": [
+  {
+   "id": "P024",
+   "nombre": "Pulsera Egipcia",
+   "categoria": "Pulseras",
+   "material": "Oro laminado 18k",
+   "medida": "",
+   "mm": 6,
+   "peso": 0,
+   "precio": 67000,
+   "stock": 1,
+   "foto": "fotos/P024-1797994573620.jpg",
+   "desc": "",
+   "visible": true
+  },
+  {
+   "id": "P023",
+   "nombre": "Anillo Moño",
+   "categoria": "Anillos",
+   "material": "Oro laminado 18k",
+   "medida": "6",
+   "mm": 0,
+   "peso": 0,
+   "precio": 69000,
+   "stock": 1,
+   "foto": "fotos/P023-1797994575714.jpg",
+   "desc": "",
+   "visible": true
+  },
+  {
+   "id": "P022",
+   "nombre": "Pulsera Tejida Slabones Gc",
+   "categoria": "Pulseras",
+   "material": "Oro laminado 18k",
+   "medida": "Ajustable",
+   "mm": 0,
+   "peso": 0,
+   "precio": 65000,
+   "stock": 1,
+   "foto": "fotos/P022-1797994577304.jpg",
+   "desc": "",
+   "visible": true
+  },
+  {
+   "id": "P021",
+   "nombre": "Pulsera Lazo",
+   "categoria": "Pulseras",
+   "material": "Oro laminado 18k",
+   "medida": "19 cm",
+   "mm": 0,
+   "peso": 0,
+   "precio": 125000,
+   "stock": 1,
+   "foto": "fotos/P021-1797994578785.jpg",
+   "desc": "",
+   "visible": true
+  },
   {
    "id": "P020",
    "nombre": "Pulsera Esclava",
