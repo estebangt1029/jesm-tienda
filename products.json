@@ -1,6 +1,34 @@
 {
- "updated": "2026-12-23T02:58:50.171Z",
+ "updated": "2026-12-24T10:56:00.560Z",
  "products": [
+  {
+   "id": "P026",
+   "nombre": "Cadena Singapur",
+   "categoria": "Cadenas",
+   "material": "Oro laminado 18k",
+   "medida": "45",
+   "mm": 0,
+   "peso": 0,
+   "precio": 105000,
+   "stock": 1,
+   "foto": "fotos/P026-1798109753319.jpg",
+   "desc": "",
+   "visible": true
+  },
+  {
+   "id": "P025",
+   "nombre": "Cadena Escalera",
+   "categoria": "Cadenas",
+   "material": "Oro laminado 18k",
+   "medida": "60 cm",
+   "mm": 0,
+   "peso": 0,
+   "precio": 185000,
+   "stock": 1,
+   "foto": "fotos/P025-1798109756579.jpg",
+   "desc": "",
+   "visible": true
+  },
   {
    "id": "P024",
    "nombre": "Pulsera Egipcia",
@@ -234,7 +262,7 @@
    "mm": 0,
    "peso": 0,
    "precio": 225000,
-   "stock": 0,
+   "stock": 1,
    "foto": "fotos/P008-1797993370661.jpg",
    "desc": "",
    "visible": true
