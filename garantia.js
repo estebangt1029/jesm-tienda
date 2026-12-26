@@ -1,7 +1,7 @@
 /* Tarjetas de garantía. Para otro material o categoría, agrega una línea */
 const GARANTIAS = {
-  "Oro laminado 18k": ["1 año", "Cubre el material. No cubre rayones, golpes, aplastamientos ni hundiduras."],
-  "Oro 18k": ["De por vida", "Cubre el material. No cubre rayones, golpes, aplastamientos ni hundiduras."]
+  "Oro laminado 18k": ["1 año", "Tu joya tiene 1 año de garantía."],
+  "Oro 18k": ["De por vida", "Tu joya tiene garantía de por vida."]
 };
 function tarjeta(material, o){
   const c = document.createElement("canvas"); c.width = 1080; c.height = 1350;
@@ -28,7 +28,7 @@ function tarjeta(material, o){
   y += 30; line(texto, 32, "#ddd", 50);
   line("Gracias por tu compra", 40, "#d4af37");
   line("WhatsApp +" + CONFIG.WHATSAPP, 32);
-  if(CONFIG.INSTAGRAM) line("Instagram: " + CONFIG.INSTAGRAM.replace(/\/$/, "jesmaccesorios").split("/").pop(), 32);
+  if(CONFIG.INSTAGRAM) line("Instagram: " + CONFIG.INSTAGRAM.replace(/\/$/, "").split("/").pop(), 32);
   line(location.host + location.pathname.replace(/[^/]*$/, ""), 28, "#aaa");
   return c;
 }

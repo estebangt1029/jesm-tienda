@@ -3,8 +3,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>Pedidos y ventas | JESM</title>
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=9">
 </head><body>
+<header class="top"><div class="wrap bar"><span class="brand"><span><span class="name gold-text">JESM</span><span class="sub">Accesorios</span></span></span></div></header>
 <main class="wrap" style="max-width:720px;padding-top:20px;padding-bottom:60px">
 <style>.row2{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:12px}.row2 .p{grid-column:1/-1}a.btn{text-decoration:none;color:inherit}</style>
 <h2>Panel JESM</h2>
@@ -29,7 +30,7 @@
 
 <div id="app" hidden>
   <p><a class="pill" href="./">Ver tienda</a> <button type="button" class="btn sm" id="out">Bloquear</button></p>
-  <nav class="tabs"><button data-v="i">Inicio</button><button data-v="n">+ Pedido</button><button data-v="d">Domicilios</button><button data-v="v">Ventas</button><button data-v="c">Clientes</button><a href="admin.html">Productos</a></nav>
+  <nav class="tabs"><button data-v="i">Inicio</button><button data-v="n">+ Pedido</button><button data-v="d">Envíos</button><button data-v="v">Ventas</button><button data-v="c">Clientes</button><a href="admin.html">Productos</a></nav>
   <form id="f" class="form">
     <label>Cliente *<input class="field" name="cliente" required></label>
     <label>WhatsApp *<input class="field" name="tel" inputmode="tel" required></label>
@@ -70,7 +71,7 @@
 </main>
 <script src="panel.js?v=2"></script>
 <script src="config.js"></script>
-<script src="garantia.js?v=1"></script>
+<script src="garantia.js?v=2"></script>
 <script>
 (() => {
 let orders = [], view = /^#[indvc]$/.test(location.hash) ? location.hash[1] : "i", editing = null, products = [];
