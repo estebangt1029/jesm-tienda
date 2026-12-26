@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-26T15:52:23.440Z",
+ "updated": "2026-12-26T15:53:27.850Z",
  "products": [
   {
    "id": "P026",
@@ -80,7 +80,7 @@
    "mm": 0,
    "peso": 0,
    "precio": 125000,
-   "stock": 1,
+   "stock": 0,
    "foto": "fotos/P021-1797994578785.jpg",
    "desc": "",
    "visible": true
