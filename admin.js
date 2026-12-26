@@ -12,7 +12,7 @@ let products = [], dirty = false, editing = null, photoData = "";
 /* ---------- Normalizar ---------- */
 const normalize = p => ({
   id: String(p.id || ""), nombre: String(p.nombre || "").trim(), categoria: String(p.categoria || "Otros").trim() || "Otros",
-  material: String(p.material || "").trim(), medida: String(p.medida || "").trim(), mm: Math.max(0, Number(p.mm) || 0), peso: Math.max(0, Number(p.peso) || 0),
+  material: String(p.material || "").trim(), medida: String(p.medida || "").trim(), mm: Math.max(0, Number(p.mm) || 0), antes: Math.max(0, Number(p.antes) || 0), peso: Math.max(0, Number(p.peso) || 0),
   precio: Math.max(0, Number(p.precio ?? p.detal) || 0),
   stock: Math.max(0, Math.floor(Number(p.stock) || 0)), foto: String(p.foto || ""),
   desc: String(p.desc || "").trim(), visible: p.visible !== false
@@ -148,7 +148,7 @@ function renderList(){
 function fillLists(){
   const opt = a => [...new Set(a.filter(Boolean))].sort().map(v => `<option value="${esc(v)}">`).join("");
   const baseCat = ["Cadenas", "Pulseras", "Anillos", "Aretes", "Dijes", "Relojes", "Gorras", "Perfumes", "Bolsos"];
-  const baseMat = ["Oro laminado 18k"];
+  const baseMat = ["Oro laminado 18k", "Oro 18k"];
   $("dlCat").innerHTML = opt([...baseCat, ...products.map(p => p.categoria)]);
   $("dlMat").innerHTML = opt([...baseMat, ...products.map(p => p.material)]);
 }
@@ -160,7 +160,7 @@ function openForm(id){
   const f = $("form"); f.reset();
   $("fTitle").firstChild.textContent = editing ? "Editar producto " : "Nuevo producto ";
   if(editing){
-    for(const k of ["nombre", "categoria", "material", "medida", "mm", "peso", "stock", "precio", "desc"]) f.elements[k].value = editing[k] || (k === "stock" ? 0 : "");
+    for(const k of ["nombre", "categoria", "material", "medida", "mm", "peso", "antes", "stock", "precio", "desc"]) f.elements[k].value = editing[k] || (k === "stock" ? 0 : "");
     f.elements.visible.checked = editing.visible;
     setPrev(editing.foto);
     if(/^https?:/i.test(editing.foto)) f.elements.fotoUrl.value = editing.foto;
@@ -193,7 +193,7 @@ $("form").addEventListener("submit", e => {
   const f = e.target.elements;
   const data = normalize({
     id: editing ? editing.id : nextId(), nombre: f.nombre.value, categoria: f.categoria.value, material: f.material.value,
-    medida: f.medida.value, mm: f.mm.value, peso: f.peso.value, precio: f.precio.value, stock: f.stock.value, desc: f.desc.value,
+    medida: f.medida.value, mm: f.mm.value, antes: f.antes.value, peso: f.peso.value, precio: f.precio.value, stock: f.stock.value, desc: f.desc.value,
     foto: photoData, visible: f.visible.checked
   });
   if(data.precio <= 0){ alert("El precio debe ser mayor a 0."); return; }

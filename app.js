@@ -13,6 +13,14 @@ let cat = "";
 let cart = store.get("jesm_cart", {});
 const num = n => n.toLocaleString("es-CO");
 const size = p => [p.medida, p.mm && num(p.mm) + " mm", p.peso && num(p.peso) + " g"].filter(Boolean).join(" · ");
+const offer = p => p.antes > p.precio;
+const price = p => (offer(p) ? `<s class="antes">${fmt(p.antes)}</s> ` : "") + fmt(p.precio);
+document.addEventListener("click", e => {
+  const id = e.target.dataset.share; if(!id) return;
+  const url = location.origin + location.pathname + "#" + id;
+  if(navigator.share) navigator.share({title: find(id).nombre, url}).catch(() => {});
+  else navigator.clipboard.writeText(url).then(() => e.target.textContent = "Enlace copiado");
+});
 const PAGE = 24; let shown = PAGE;
 const find = id => products.find(p => p.id === id);
 
@@ -28,9 +36,10 @@ async function load(){
     products = list.filter(p => p && p.nombre && p.visible !== false && Number(p.precio ?? p.detal) > 0).map(p => ({
       id: String(p.id), nombre: String(p.nombre), categoria: p.categoria || "Otros", material: p.material || "",
       medida: p.medida || "", mm: Number(p.mm) || 0, peso: Number(p.peso) || 0, precio: Number(p.precio ?? p.detal) || 0,
-      stock: Number(p.stock) || 0, foto: p.foto || "", desc: p.desc || ""
+      stock: Number(p.stock) || 0, antes: Number(p.antes) || 0, foto: p.foto || "", desc: p.desc || ""
     }));
     buildFilters(); render(); renderCart();
+    if(find(location.hash.slice(1))) viewProduct(location.hash.slice(1));
   }catch(e){
     $("grid").innerHTML = '<div class="state">No pudimos cargar el catálogo. Escríbenos por WhatsApp y te ayudamos.</div>';
   }
@@ -39,6 +48,7 @@ async function load(){
 function buildFilters(){
   const cats = [...new Set(products.map(p => p.categoria))].sort();
   $("chips").innerHTML = '<button class="chip on" data-c="">Todo</button>' +
+    (products.some(offer) ? '<button class="chip" data-c="*">Ofertas</button>' : "") +
     cats.map(c => `<button class="chip" data-c="${esc(c)}">${esc(c)}</button>`).join("");
   const mats = [...new Set(products.map(p => p.material).filter(Boolean))].sort();
   $("mat").innerHTML = '<option value="">Todos los materiales</option>' + mats.map(m => `<option>${esc(m)}</option>`).join("");
@@ -51,9 +61,9 @@ function render(){
   $("more").hidden = true;
   const q = norm($("q").value), m = $("mat").value, s = $("sort").value;
   const list = products.filter(p =>
-    (!cat || p.categoria === cat) && (!m || p.material === m) &&
+    (!cat || (cat === "*" ? offer(p) : p.categoria === cat)) && (!m || p.material === m) &&
     (!q || norm([p.nombre, p.categoria, p.material, p.desc].join(" ")).includes(q)));
-  if(s) list.sort((a, b) => s === "asc" ? a.precio - b.precio : b.precio - a.precio);
+  list.sort((a, b) => (a.stock <= 0) - (b.stock <= 0) || (s ? (s === "asc" ? 1 : -1) * (a.precio - b.precio) : offer(b) - offer(a)));
   $("count").textContent = list.length + (list.length === 1 ? " producto" : " productos");
   if(!products.length){ $("grid").innerHTML = '<div class="empty">Pronto tendremos productos nuevos.</div>'; return; }
   if(!list.length){ $("grid").innerHTML = '<div class="empty">No encontramos productos con esos filtros.</div>'; return; }
@@ -63,14 +73,14 @@ function render(){
     return `<article class="card">
       <button class="ph" data-view="${esc(p.id)}" aria-label="Ver ${esc(p.nombre)}">
         ${photo(p)}${PLACEHOLDER}
-        <span class="badge">${esc(p.material || p.categoria)}</span>
+        <span class="badge${offer(p) ? " low of" : ""}">${offer(p) ? "Oferta" : esc(p.material || p.categoria)}</span>
         ${out ? '<span class="badge out">Agotado</span>' : low ? '<span class="badge low">Últimas unidades</span>' : ""}
       </button>
       <div class="info">
         <h3>${esc(p.nombre)}</h3>
         <div class="meta">${[size(p), p.categoria].filter(Boolean).map(esc).join(" · ")}</div>
         ${p.desc ? `<div class="meta">${esc(p.desc)}</div>` : ""}
-        <div class="price">${fmt(p.precio)}</div>
+        <div class="price">${price(p)}</div>
         <div class="btns">
           <button class="add" data-add="${esc(p.id)}" ${out ? "disabled" : ""}>Agregar</button>
           <button class="ghost" data-ask="${esc(p.id)}">Preguntar</button>
@@ -87,7 +97,8 @@ function viewProduct(id){
     <div class="pd-img" style="position:relative">${photo(p).replace("<img", '<img style="position:relative;z-index:1"')}${PLACEHOLDER}</div>
     <div class="meta">${[p.material, size(p), p.categoria].filter(Boolean).map(esc).join(" · ")}</div>
     ${p.desc ? `<p style="margin-top:8px;font-size:14px">${esc(p.desc)}</p>` : ""}
-    <div class="price" style="margin:10px 0">${fmt(p.precio)}</div>
+    <div class="price" style="margin:10px 0">${price(p)}</div>
+    <button class="btn" data-share="${esc(p.id)}" style="margin-bottom:8px">Compartir</button>
     <div class="btns">
       <button class="add" data-add="${esc(p.id)}" data-close ${out ? "disabled" : ""}>${out ? "Agotado" : "Agregar al pedido"}</button>
       <button class="ghost" data-ask="${esc(p.id)}">Preguntar</button>

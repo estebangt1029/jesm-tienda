@@ -3,10 +3,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>Pedidos y ventas | JESM</title>
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=7">
 </head><body>
 <main class="wrap" style="max-width:720px;padding-top:20px;padding-bottom:60px">
-<style>.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:14px}.tabs .btn{padding:10px 2px}.row2{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:12px}.row2 .p{grid-column:1/-1}a.btn{text-decoration:none;color:inherit}</style>
+<style>.row2{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:12px}.row2 .p{grid-column:1/-1}a.btn{text-decoration:none;color:inherit}</style>
 <h2>Panel JESM</h2>
 <div class="status" id="st" role="status">Página privada.</div>
 
@@ -28,7 +28,8 @@
 </form>
 
 <div id="app" hidden>
-  <nav class="tabs"><button class="btn" data-v="n">+ Pedido</button><button class="btn" data-v="d">Domicilios</button><button class="btn" data-v="v">Ventas</button><button class="btn" data-v="c">Clientes</button></nav>
+  <p><a class="pill" href="./">Ver tienda</a> <button type="button" class="btn sm" id="out">Bloquear</button></p>
+  <nav class="tabs"><button data-v="i">Inicio</button><button data-v="n">+ Pedido</button><button data-v="d">Domicilios</button><button data-v="v">Ventas</button><button data-v="c">Clientes</button><a href="admin.html">Productos</a></nav>
   <form id="f" class="form">
     <label>Cliente *<input class="field" name="cliente" required></label>
     <label>WhatsApp *<input class="field" name="tel" inputmode="tel" required></label>
@@ -36,16 +37,26 @@
     <label>Barrio / ciudad<input class="field" name="barrio"></label>
     <label class="full">Ubicación exacta (pega el enlace o las coordenadas)<input class="field" name="ubic" placeholder="4.60971, -74.08175"></label>
     <button type="button" class="btn full" id="ver">Comprobar en el mapa</button>
-    <label>Pago<select class="field" name="pago"><option>Contraentrega</option><option>Ya pagado</option></select></label>
+    <label>Pago<select class="field" name="pago"><option>Contraentrega</option><option>Ya pagado</option><option value="Apartado">Apartado (no enviar aún)</option></select></label>
     <div class="full" id="rows"></div>
     <button type="button" class="btn full" id="addRow">+ Otro producto</button>
     <label>Valor del domicilio<input class="field" name="envio" type="number" min="0" value="0"></label>
     <label>Nota<input class="field" name="nota" placeholder="Hora, indicaciones..."></label>
+    <label>Abono recibido<input class="field" name="abono" type="number" min="0" value="0"></label>
+    <label class="full"><input type="checkbox" name="promo"> Acepta recibir promociones por WhatsApp</label>
     <div class="status full" id="tot"></div>
     <button class="btn gold full" id="save">Guardar pedido</button>
     <button type="button" class="btn full" id="cancel">Limpiar</button>
   </form>
   <datalist id="dl"></datalist>
+  <div id="home" hidden>
+    <div class="stats" id="stats"></div>
+    <div class="list" id="alerts"></div>
+    <h3>Gastos del mes</h3>
+    <form id="g" class="form"><label>Concepto<input class="field" name="concepto" required></label><label>Valor<input class="field" name="valor" type="number" min="1" required></label><button class="btn full">Agregar gasto</button></form>
+    <div class="list" id="gl"></div>
+  </div>
+  <div id="camp" hidden><textarea class="field" id="msg" rows="3" placeholder="Mensaje de campaña. Usa {nombre}. Se envía a quienes aceptaron, uno por uno."></textarea></div>
   <div id="listBox">
     <div class="adm-tools">
       <input class="field" id="q" type="search" placeholder="Buscar nombre, teléfono, dirección..." aria-label="Buscar">
@@ -57,13 +68,15 @@
   </div>
 </div>
 </main>
-<script src="panel.js"></script>
+<script src="panel.js?v=2"></script>
+<script src="config.js"></script>
+<script src="garantia.js?v=1"></script>
 <script>
 (() => {
-let orders = [], view = "d", editing = null, products = [];
+let orders = [], view = /^#[indvc]$/.test(location.hash) ? location.hash[1] : "i", editing = null, products = [];
 const qty = o => { const r = {}; if(o.estado !== "Cancelado") o.items.forEach(i => { const m = i.producto.match(/\[(P\d+)\]$/); if(m) r[m[1]] = (r[m[1]] || 0) + i.cant; }); return r; };
-const forDriver = list => list.filter(open_).map(o => ({id:o.id, cliente:o.cliente, tel:o.tel, dir:o.dir, barrio:o.barrio, ubic:o.ubic, nota:o.nota,
-  estado:o.estado, items:o.items.map(i => ({producto:i.producto, cant:i.cant})), cobrar: o.pago === "Ya pagado" ? 0 : total(o)}));
+const forDriver = list => list.filter(o => open_(o) && o.pago !== "Apartado").map(o => ({id:o.id, cliente:o.cliente, tel:o.tel, dir:o.dir, barrio:o.barrio, ubic:o.ubic, nota:o.nota,
+  estado:o.estado, items:o.items.map(i => ({producto:i.producto, cant:i.cant})), cobrar: owed(o)}));
 function showProducts(){
   $("dl").innerHTML = products.map(p => `<option value="${esc(p.nombre + (p.medida ? " " + p.medida : "") + " [" + p.id + "]")}" label="Quedan ${Number(p.stock) || 0}">`).join("");
 }
@@ -117,6 +130,8 @@ function mutate(op){
 }
 const sub = o => o.items.reduce((a, i) => a + i.precio * i.cant, 0);
 const total = o => sub(o) + (o.envio || 0);
+const owed = o => o.pago === "Ya pagado" ? 0 : Math.max(0, total(o) - (o.abono || 0));
+let gastos = [];
 const open_ = o => o.estado === "Pendiente" || o.estado === "En camino";
 const wa = t => { const d = String(t || "").replace(/\D/g, ""); return "https://wa.me/" + (d.length === 10 ? "57" + d : d); };
 const has = (o, q) => [o.cliente, o.tel, o.dir, o.barrio].join(" ").toLowerCase().includes(q);
@@ -126,20 +141,21 @@ const link = (url, t) => `<a class="btn sm" target="_blank" rel="noopener" href=
 
 function render(){
   document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("gold", b.dataset.v === view));
-  $("f").hidden = view !== "n"; $("listBox").hidden = view === "n"; $("mes").hidden = view !== "v";
+  $("f").hidden = view !== "n"; $("listBox").hidden = view === "n" || view === "i"; $("home").hidden = view !== "i"; $("camp").hidden = view !== "c"; $("mes").hidden = view !== "v";
   const q = $("q").value.toLowerCase(), m = $("mes").value;
+  if(view === "i") return home();
   if(view === "c"){
     const map = {};
     orders.forEach(o => { const k = String(o.tel || o.cliente).replace(/\s/g, ""); const c = map[k] ||= {...o, n:0, gasto:0}; if(o.estado === "Entregado"){ c.n++; c.gasto += sub(o); } });
-    const cs = Object.values(map).filter(c => has(c, q));
+    const cs = Object.values(map).filter(c => has(c, q) || orders.some(o => o.tel === c.tel && o.items.some(i => i.producto.toLowerCase().includes(q))));
     $("sum").textContent = cs.length + " clientes";
     $("list").innerHTML = cs.map(c => card(`<h4>${esc(c.cliente)}</h4><div class="meta">${esc([c.tel, c.dir, c.barrio].filter(Boolean).join(" · "))}</div><div class="meta">${c.n} compras · <b>${fmt(c.gasto)}</b></div>`,
-      btn("again", c.id, "Nuevo pedido", "gold") + link(wa(c.tel), "WhatsApp"))).join("");
+      btn("again", c.id, "Nuevo pedido", "gold") + link(wa(c.tel), "WhatsApp") + (c.promo && $("msg").value ? link(wa(c.tel, $("msg").value.replace(/\{nombre\}/g, c.cliente)), "Enviar campaña") : ""))).join("");
     return;
   }
   const list = orders.filter(o => has(o, q) && (view === "d" ? open_(o) : !open_(o) && (o.entregado || o.fecha || "").startsWith(m)));
   $("csv").hidden = view !== "v";
-  if(view === "d") $("sum").textContent = `${list.length} por entregar · Por cobrar ${fmt(list.filter(o => o.pago !== "Ya pagado").reduce((a, o) => a + total(o), 0))}`;
+  if(view === "d") $("sum").textContent = `${list.length} por entregar · Por cobrar ${fmt(list.reduce((a, o) => a + owed(o), 0))}`;
   else {
     const ok = list.filter(o => o.estado === "Entregado"), items = ok.flatMap(o => o.items);
     const sin = items.filter(i => i.costo == null).length;
@@ -150,13 +166,47 @@ function render(){
      <div class="meta">${esc([o.dir, o.barrio, o.tel].filter(Boolean).join(" · "))}</div>
      ${o.items.map(i => `<div class="meta">${esc(i.cant)} × ${esc(i.producto)}</div>`).join("")}
      ${o.nota ? `<div class="meta">Nota: ${esc(o.nota)}</div>` : ""}
-     <div class="meta"><b>${o.pago === "Ya pagado" ? "Ya pagado, no cobrar" : "Cobrar " + fmt(total(o))}</b> · ${esc(o.entregado || o.fecha)}${o.por ? " · " + esc(o.por) : ""}</div>`,
+     <div class="meta"><b>${o.pago === "Ya pagado" ? "Ya pagado, no cobrar" : (o.pago === "Apartado" ? "Apartado, falta " : "Cobrar ") + fmt(owed(o))}</b> · ${esc(o.entregado || o.fecha)}${o.por ? " · " + esc(o.por) : ""}</div>`,
     open_(o) ? (o.estado === "Pendiente" ? btn("En camino", o.id, "Voy en camino", "gold") : btn("Pendiente", o.id, "No se entregó"))
         + btn("Entregado", o.id, "Entregado", "gold") + btn("Cancelado", o.id, "Cancelar", "danger") + btn("edit", o.id, "Editar")
         + link(wa(o.tel), "WhatsApp") + (o.dir ? link(mapUrl(o), "Mapa") : "") + link(wa(o.tel, `Hola ${o.cliente}, tu pedido quedó registrado: ${o.items.map(i => i.cant + " x " + i.producto.replace(/ \[P\d+\]$/, "")).join(", ")}. Total ${fmt(total(o))} (${o.pago}). Dirección: ${o.dir}.`), "Enviar confirmación")
-      : btn("Pendiente", o.id, "Reabrir") + btn("del", o.id, "Borrar", "danger"))).join("") || '<div class="empty">Nada por aquí.</div>';
+      : (o.estado === "Entregado" ? warranties(o).map(m => `<button class="btn sm gold" data-a="card" data-m="${esc(m)}" data-id="${esc(o.id)}">Garantía ${esc(m)}</button>`).join("") : "") + btn("Pendiente", o.id, "Reabrir") + btn("del", o.id, "Borrar", "danger"))).join("") || '<div class="empty">Nada por aquí.</div>';
 }
 
+function home(){
+  const now = today(), m = now.slice(0, 7), done = orders.filter(o => o.estado === "Entregado" && o.entregado.startsWith(m));
+  const items = done.flatMap(o => o.items), sum = l => l.reduce((a, o) => a + sub(o), 0);
+  const gain = items.reduce((a, i) => a + (i.costo == null ? 0 : (i.precio - i.costo) * i.cant), 0);
+  const gm = gastos.filter(g => g.fecha.startsWith(m)), spent = gm.reduce((a, g) => a + g.valor, 0);
+  const top = {}; items.forEach(i => top[i.producto] = (top[i.producto] || 0) + i.cant);
+  $("stats").innerHTML = [["Por entregar", orders.filter(open_).length], ["Vendido hoy", fmt(sum(done.filter(o => o.entregado === now)))],
+    ["Vendido este mes", fmt(sum(done))], ["Ganancia menos gastos", fmt(gain - spent)]].map(([t, v]) => `<div>${t}<b>${v}</b></div>`).join("");
+  const cash = orders.filter(o => o.estado === "Entregado" && o.por && !o.recibido && owed(o));
+  $("alerts").innerHTML = cash.map(o => card(`<h4>${esc(o.por)} debe entregarte ${fmt(owed(o))}</h4><div class="meta">${esc(o.cliente)} · ${esc(o.entregado)}</div>`, btn("cash", o.id, "Ya lo recibí", "gold"))).join("")
+    + products.filter(p => p.stock <= 1 && p.visible !== false).map(p => card(`<div class="meta">${p.stock ? "Queda 1" : "Agotado"}: ${esc(p.nombre + " " + (p.medida || ""))}</div>`, "")).join("")
+    + Object.entries(top).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([n, c]) => card(`<div class="meta">Más vendido: ${esc(n)} (${c})</div>`, "")).join("");
+  $("gl").innerHTML = gm.map(g => card(`<div class="meta">${esc(g.fecha)} · ${esc(g.concepto)} · <b>${fmt(g.valor)}</b></div>`, btn("g", g.id, "Borrar", "danger"))).join("");
+}
+async function saveGastos(op){
+  try { const r = await read(cfg.ventas, "gastos.json"); gastos = r.data || []; if(op){ op(gastos); await write(cfg.ventas, "gastos.json", gastos, r.sha); say("Guardado.", "ok"); } render(); return true; }
+  catch(e) { say(e.message, "err"); return false; }
+}
+$("g").onsubmit = async e => {
+  e.preventDefault(); const f = e.target.elements, g = {id:String(Date.now()), fecha:today(), concepto:f.concepto.value.trim(), valor:Number(f.valor.value)};
+  if(await saveGastos(l => l.unshift(g))) e.target.reset();
+};
+$("home").onclick = e => {
+  const {a, id} = e.target.dataset;
+  if(a === "g" && confirm("¿Borrar gasto?")) saveGastos(l => { const i = l.findIndex(g => g.id === id); if(i >= 0) l.splice(i, 1); });
+  if(a === "cash") mutate(l => { const o = l.find(o => o.id === id); if(o) o.recibido = today(); });
+};
+$("msg").oninput = () => render();
+
+function warranties(o){
+  const found = o.items.map(i => products.find(p => i.producto.endsWith("[" + p.id + "]"))?.material);
+  const m = [...new Set(found.filter(x => GARANTIAS[x]))];
+  return m.length || found.every(Boolean) ? m : Object.keys(GARANTIAS);
+}
 function addRow(i = {}){
   const d = document.createElement("div"); d.className = "row2";
   d.innerHTML = `<input class="field p" list="dl" placeholder="Producto *" required><input class="field c" type="number" min="1" value="1" aria-label="Cantidad" required><input class="field v" type="number" min="0" placeholder="Precio *" required><input class="field k" type="number" min="0" placeholder="Costo">`;
@@ -175,7 +225,7 @@ $("addRow").onclick = () => addRow();
 
 $("f").onsubmit = async e => {
   e.preventDefault(); const f = e.target.elements, id = editing || String(Date.now());
-  const o = {items:readRows(), envio:Number(f.envio.value)};
+  const o = {items:readRows(), envio:Number(f.envio.value), abono:Number(f.abono.value), promo:f.promo.checked};
   for(const k of ["cliente","tel","dir","barrio","ubic","pago","nota"]) o[k] = f[k].value.trim();
   if(await mutate(list => {
     const old = list.find(x => x.id === id);
@@ -185,9 +235,13 @@ $("f").onsubmit = async e => {
 $("list").onclick = async e => {
   const {a, id} = e.target.dataset; if(!a) return;
   const o = orders.find(x => x.id === id);
+  if(a === "card"){
+    const m = e.target.dataset.m, has_ = i => products.some(p => i.producto.endsWith("[" + p.id + "]") && p.material === m);
+    const items = o.items.filter(has_); return enviarTarjeta(m, {...o, items: items.length ? items : o.items});
+  }
   if(a === "edit" || a === "again"){
     reset(); fill(o, ["cliente","tel","dir","barrio","ubic"]);
-    if(a === "edit"){ editing = id; fill(o, ["pago","envio","nota"]); $("rows").innerHTML = ""; o.items.forEach(addRow); $("save").textContent = "Guardar cambios"; sumar(); }
+    if(a === "edit"){ editing = id; fill(o, ["pago","envio","nota","abono"]); $("f").elements.promo.checked = !!o.promo; $("rows").innerHTML = ""; o.items.forEach(addRow); $("save").textContent = "Guardar cambios"; sumar(); }
     view = "n"; render(); return;
   }
   if((a === "del" || a === "Cancelado") && !confirm("¿Seguro?")) return;
@@ -211,9 +265,10 @@ $("csv").onclick = () => {
 $("cancel").onclick = reset;
 document.querySelector(".tabs").onclick = e => { if(e.target.dataset.v){ view = e.target.dataset.v; render(); } };
 $("q").oninput = render;
+$("out").onclick = () => { sessionStorage.removeItem("jesm_panel"); location.reload(); };
 $("mes").value = today().slice(0, 7); $("mes").onchange = render;
 lockScreen("jesm_panel", async () => { for(const r of [cfg.ventas, cfg.dom]) await requirePrivate(r); }, async () => {
-  const t = await read(cfg.tienda, "products.json"); products = t.data?.products || []; showProducts(); await mutate();
+  const t = await read(cfg.tienda, "products.json"); products = t.data?.products || []; showProducts(); await mutate(); await saveGastos();
 });
 })();
 </script>

@@ -197,3 +197,15 @@ html,body{max-width:100%;overflow-x:hidden}
   .badge.out,.badge.low{right:6px;left:auto}
   .ph .badge:not(.out):not(.low){display:none}
 }
+
+/* ---------- Menú inferior ---------- */
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;justify-content:center;gap:4px;background:#fff;border-top:1px solid #ddd;padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px))}
+.tabs>*{flex:1;max-width:130px;min-height:44px;display:flex;align-items:center;justify-content:center;padding:4px 2px;border:0;border-radius:10px;background:none;color:#222;font:600 12px system-ui,sans-serif;text-decoration:none;cursor:pointer}
+.tabs>.gold{background:#c9a24b;color:#111}
+body:has(.tabs){padding-bottom:80px}
+
+.antes{font-size:.65em;opacity:.55}
+.care{margin:30px 0}.care details{border-bottom:1px solid #ddd;padding:12px 0}.care summary{cursor:pointer;font-weight:600}.care p{margin-top:8px;font-size:14px}
+.ph .badge.low.of{left:6px;right:auto;top:auto;bottom:6px;display:inline-block}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:14px}.stats div{border:1px solid #ddd;border-radius:10px;padding:10px;font-size:12px}.stats b{display:block;font-size:20px}
+.tabs>*{min-width:0;font-size:11px}

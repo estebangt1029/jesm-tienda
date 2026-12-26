@@ -39,7 +39,7 @@ async function key(pass, salt){
 }
 function lockScreen(name, check, enter){
   const stored = () => { try { return JSON.parse(localStorage.getItem(name)); } catch(e) { return null; } };
-  const open = async () => { say("Cargando..."); await check(); $("setup").hidden = $("lock").hidden = true; $("app").hidden = false; await enter(); };
+  const open = async () => { say("Cargando..."); await check(); $("setup").hidden = $("lock").hidden = true; $("app").hidden = false; sessionStorage.setItem(name, JSON.stringify(cfg)); await enter(); };
   $("setup").onsubmit = async e => {
     e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)); const pass = f.pass; delete f.pass;
     for(const k in f) f[k] = f[k].trim(); cfg = f;
@@ -57,6 +57,8 @@ function lockScreen(name, check, enter){
     catch(err) { return say("Clave incorrecta.", "err"); }
     e.target.reset(); try { await open(); } catch(err) { say(err.message, "err"); }
   };
-  $("forget").onclick = () => { if(confirm("¿Borrar la conexión de este equipo?")){ localStorage.removeItem(name); location.reload(); } };
-  $(stored() ? "lock" : "setup").hidden = false;
+  $("forget").onclick = () => { if(confirm("¿Borrar la conexión de este equipo?")){ localStorage.removeItem(name); sessionStorage.removeItem(name); location.reload(); } };
+  const s = sessionStorage.getItem(name);
+  if(s && stored()){ cfg = JSON.parse(s); open().catch(err => { say(err.message, "err"); $("lock").hidden = false; }); }
+  else $(stored() ? "lock" : "setup").hidden = false;
 }

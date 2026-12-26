@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
 
@@ -44,6 +44,7 @@
       <label>Material<input class="field" name="material" list="dlMat" maxlength="40" placeholder="Oro laminado 18k, Plata..."></label>
       <label>Largo o talla<input class="field" name="medida" maxlength="40" placeholder="60 cm, Ajustable..."></label>
       <label>Grosor o tamaño (mm)<input class="field" name="mm" type="number" min="0" step="0.1" inputmode="decimal"></label>
+      <label>Precio anterior (oferta)<input class="field" name="antes" type="number" min="0"></label>
       <label>Peso (gramos)<input class="field" name="peso" type="number" min="0" step="0.01" inputmode="decimal"></label>
       <label>Stock (unidades) *<input class="field" name="stock" type="number" min="0" step="1" required value="1"></label>
       <label>Precio (COP) *<input class="field" name="precio" type="number" min="0" step="500" required></label>
@@ -97,6 +98,7 @@
 </dialog>
 
 <script src="config.js"></script>
-<script src="admin.js?v=3"></script>
+<script src="admin.js?v=7"></script>
+<nav class="tabs"><a href="gestion.html#i">Inicio</a><a href="gestion.html#n">+ Pedido</a><a href="gestion.html#d">Domicilios</a><a href="gestion.html#v">Ventas</a><a href="gestion.html#c">Clientes</a><a class="gold" href="admin.html">Productos</a></nav>
 </body>
 </html>
