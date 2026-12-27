@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-27T20:32:37.456Z",
+ "updated": "2026-12-27T23:42:51.531Z",
  "products": [
   {
    "id": "P031",
@@ -11,7 +11,7 @@
    "antes": 0,
    "peso": 0,
    "precio": 85000,
-   "stock": 1,
+   "stock": 0,
    "foto": "fotos/P031-1798403546970.jpg",
    "desc": "",
    "visible": true
@@ -251,7 +251,7 @@
    "antes": 0,
    "peso": 0,
    "precio": 125000,
-   "stock": 1,
+   "stock": 0,
    "foto": "fotos/P015-1797993359402.jpg",
    "desc": "",
    "visible": true
