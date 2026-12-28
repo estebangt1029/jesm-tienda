@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-28T00:22:49.954Z",
+ "updated": "2026-12-28T05:09:42.206Z",
  "products": [
   {
    "id": "P031",
@@ -26,7 +26,7 @@
    "antes": 0,
    "peso": 0,
    "precio": 65000,
-   "stock": 1,
+   "stock": 0,
    "foto": "fotos/P030-1798403549921.jpg",
    "desc": "",
    "visible": true
@@ -56,7 +56,7 @@
    "antes": 0,
    "peso": 0,
    "precio": 65000,
-   "stock": 1,
+   "stock": 0,
    "foto": "fotos/P028-1798403553187.jpg",
    "desc": "",
    "visible": true
@@ -191,7 +191,7 @@
    "antes": 0,
    "peso": 0,
    "precio": 135000,
-   "stock": 1,
+   "stock": 0,
    "foto": "fotos/P019-1797993352608.jpg",
    "desc": "",
    "visible": true
