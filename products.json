@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-27T23:42:51.531Z",
+ "updated": "2026-12-28T00:22:49.954Z",
  "products": [
   {
    "id": "P031",
@@ -371,7 +371,7 @@
    "antes": 0,
    "peso": 0,
    "precio": 265000,
-   "stock": 1,
+   "stock": 0,
    "foto": "fotos/P007-1797993373769.jpg",
    "desc": "",
    "visible": true
