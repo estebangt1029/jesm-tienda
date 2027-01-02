@@ -1,6 +1,36 @@
 {
- "updated": "2027-01-01T17:36:48.535Z",
+ "updated": "2027-01-02T15:56:42.287Z",
  "products": [
+  {
+   "id": "P031",
+   "nombre": "Anillo 3 carriles Rolex barriles",
+   "categoria": "Anillos",
+   "material": "Oro laminado 18k",
+   "medida": "",
+   "mm": 0,
+   "antes": 0,
+   "peso": 0,
+   "precio": 125000,
+   "stock": 1,
+   "foto": "fotos/P031-1798905391155.jpg",
+   "desc": "",
+   "visible": true
+  },
+  {
+   "id": "P030",
+   "nombre": "Anillo 3 carriles barriles",
+   "categoria": "Anillos",
+   "material": "Oro laminado 18k",
+   "medida": "Ajustable",
+   "mm": 0,
+   "antes": 0,
+   "peso": 0,
+   "precio": 80000,
+   "stock": 1,
+   "foto": "fotos/P030-1798905395320.jpg",
+   "desc": "",
+   "visible": true
+  },
   {
    "id": "P029",
    "nombre": "Candongas medianas circones blancos",
@@ -27,7 +57,7 @@
    "peso": 0,
    "precio": 90000,
    "stock": 1,
-   "foto": "fotos/P028-1798825004431.jpg",
+   "foto": "fotos/P028-1798905398196.jpg",
    "desc": "",
    "visible": true
   },
